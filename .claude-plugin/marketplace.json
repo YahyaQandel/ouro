@@ -1,6 +1,6 @@
 {
   "name": "yahya-personal-plugins",
-  "owner": "yahya",
+  "owner": { "name": "Yahya" },
   "plugins": [
     {
       "name": "agent-sdlc-pipeline",
