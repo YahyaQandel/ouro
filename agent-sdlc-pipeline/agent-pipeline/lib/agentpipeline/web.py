@@ -1,0 +1,192 @@
+"""Local read-only dashboard for a pipeline run.
+
+Standard library only -- no framework, no install step -- so the toolkit drops
+into a project of any language. Binds to loopback: it serves raw agent
+transcripts, which contain whatever those agents read.
+"""
+
+from __future__ import annotations
+
+import http.server
+import json
+import socketserver
+import threading
+import time
+import webbrowser
+from pathlib import Path
+
+from . import locate, resume, runs, tasks, transcripts
+
+WEB_ROOT = Path(__file__).resolve().parents[2] / "web"
+MIME = {".html": "text/html", ".css": "text/css", ".js": "text/javascript"}
+
+
+def build_state(cfg, task_key: str | None, session: str | None) -> dict:
+    """One task's whole picture.
+
+    Session and run come from the SAME task rather than being resolved
+    independently by recency -- that independence is what previously let one
+    task's agents render beside another task's artifacts.
+    """
+    index = tasks.index(cfg)
+
+    if session:                                   # explicit override, no join
+        session_dir = locate.resolve_session(cfg, session)
+        agents = transcripts.load_agents(session_dir) if session_dir else []
+        run, key = runs.resolve(cfg, None), None
+    else:
+        task = tasks.resolve(cfg, task_key)
+        agents = tasks.agents_of(task) if task else []
+        run = task.run if task else None
+        key = task.key if task else None
+        session_dir = task.sessions[0] if task and task.sessions else None
+
+    return {
+        "project": cfg.name,
+        "task": key,
+        "tasks": [{"key": t.key,
+                   "run": t.run.name if t.run else None,
+                   "sessions": len(t.sessions),
+                   "live": any(a.live for a in tasks.agents_of(t))}
+                  for t in index],
+        "session": session_dir.parent.name if session_dir else None,
+        "sessions": [s.parent.name for s in locate.session_dirs(cfg)],
+        "run": run.name if run else None,
+        "steps": runs.steps(cfg, run) if run else [],
+        "artifacts": runs.artifacts(cfg, run) if run else [],
+        "agents": [a.as_row() for a in agents],
+        "updated": time.strftime("%H:%M:%S"),
+    }
+
+
+def make_handler(cfg, task_key, session):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):        # keep the terminal quiet
+            pass
+
+        # -- helpers ---------------------------------------------------
+        def _send(self, body: bytes, ctype="application/json", code=200):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, obj, code=200):
+            self._send(json.dumps(obj).encode(), code=code)
+
+        def _selected(self):
+            """The task in view, honouring ?task= on the request."""
+            import urllib.parse as up
+            q = up.parse_qs(up.urlparse(self.path).query)
+            return (q.get("task", [None])[0] or task_key)
+
+        def _agents(self):
+            t = tasks.resolve(cfg, self._selected())
+            if t:
+                return tasks.agents_of(t)
+            sd = locate.resolve_session(cfg, session)
+            return transcripts.load_agents(sd) if sd else []
+
+        # -- routes ----------------------------------------------------
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            try:
+                if path == "/":
+                    return self._static("index.html")
+                if path.startswith("/static/"):
+                    return self._static(path[len("/static/"):])
+                if path == "/api/state":
+                    return self._json(build_state(cfg, self._selected(), session))
+                if path == "/api/tasks":
+                    return self._json(build_state(cfg, self._selected(), session)["tasks"])
+                if path.startswith("/api/resume/"):
+                    return self._resume(path.rsplit("/", 1)[-1])
+                if path.startswith("/api/agent/"):
+                    return self._agent(path.rsplit("/", 1)[-1])
+                if path.startswith("/api/artifact/"):
+                    return self._artifact(path[len("/api/artifact/"):])
+                if path == "/api/events":
+                    return self._events()
+                self._send(b"not found", "text/plain", 404)
+            except BrokenPipeError:
+                pass
+
+        def _static(self, rel):
+            target = (WEB_ROOT / rel).resolve()
+            if not str(target).startswith(str(WEB_ROOT)) or not target.is_file():
+                return self._send(b"not found", "text/plain", 404)
+            ctype = MIME.get(target.suffix, "application/octet-stream")
+            self._send(target.read_bytes(), ctype)
+
+        def _agent(self, aid):
+            agent = next((a for a in self._agents() if a.id == aid), None)
+            if not agent:
+                return self._json({"error": "unknown agent"}, 404)
+            self._json({
+                "id": agent.id, "role": agent.role, "live": agent.live,
+                "start": agent.start, "end": agent.end,
+                "messages": agent.messages, "path": agent.path,
+                "dispatch": agent.dispatch, "report": agent.report,
+                "tools": [{"time": t.time, "name": t.name, "kind": t.kind,
+                           "summary": t.summary, "detail": t.detail,
+                           "result": t.result}
+                          for t in agent.tools],
+            })
+
+        def _resume(self, key):
+            t = tasks.resolve(cfg, key)
+            if not t:
+                return self._json({"error": "unknown task"}, 404)
+            self._json({"key": t.key, "brief": resume.brief(cfg, t)})
+
+        def _artifact(self, name):
+            t = tasks.resolve(cfg, self._selected())
+            run = t.run if t else runs.resolve(cfg, None)
+            body = runs.read_artifact(run, name) if run else None
+            if body is None:
+                return self._json({"error": "unknown artifact"}, 404)
+            self._json({"name": name, "content": body})
+
+        def _events(self):
+            """SSE: push a new state whenever anything on disk changes."""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            selected = self._selected()
+            last = None
+            while True:
+                state = build_state(cfg, selected, session)
+                blob = json.dumps(state, sort_keys=True)
+                if blob != last:
+                    last = blob
+                    self.wfile.write(f"data: {blob}\n\n".encode())
+                    self.wfile.flush()
+                time.sleep(2)
+
+    return Handler
+
+
+class Server(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def serve(cfg, task=None, session=None, port=None, open_browser=True):
+    port = port or cfg.port
+    handler = make_handler(cfg, task, session)
+    with Server(("127.0.0.1", port), handler) as httpd:
+        url = f"http://127.0.0.1:{port}"
+        print(f"Pipeline dashboard for {cfg.name}: {url}")
+        print("ctrl-c to stop")
+        if open_browser:
+            threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print()

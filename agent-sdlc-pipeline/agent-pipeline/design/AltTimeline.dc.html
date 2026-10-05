@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <style>
+    body { margin: 0; background: #0f1216; }
+    * { box-sizing: border-box; }
+    a { color: #6ea8fe; } a:hover { color: #9cc4ff; }
+  </style>
+</helmet>
+
+<div style="width: 820px; height: 600px; background: #0f1216; color: #dde3ea; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column;">
+
+  <div style="padding: 18px 22px 14px; border-bottom: 1px solid #262e39;">
+    <div style="font-size: 14px; font-weight: 600;">Alternate &mdash; timeline first</div>
+    <div style="font-size: 12.5px; color: #8b97a6; margin-top: 3px;">Time is the spine; the tree becomes indentation on it.</div>
+  </div>
+
+  <div style="flex: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; min-height: 0;">
+
+    <div style="display: flex; gap: 0; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #4d5866; padding-left: 150px;">
+      <span style="flex: 1;">15:50</span><span style="flex: 1;">16:20</span><span style="flex: 1;">16:50</span><span style="flex: 1;">17:20</span><span style="flex: 1;">17:50</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 9px;">
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="width: 138px; flex: none; font-size: 12.5px; font-weight: 600;">Orchestrator</span>
+        <div style="flex: 1; height: 22px; border-radius: 4px; background: #161b22; position: relative;">
+          <span style="position: absolute; left: 0; width: 100%; top: 0; bottom: 0; border-radius: 4px; background: #2f3946;"></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="width: 138px; flex: none; font-size: 12.5px; color: #c3ccd7; padding-left: 14px;">Product Owner</span>
+        <div style="flex: 1; height: 22px; border-radius: 4px; background: #161b22; position: relative;">
+          <span style="position: absolute; left: 1%; width: 9%; top: 0; bottom: 0; border-radius: 4px; background: #7c8b9c;"></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="width: 138px; flex: none; font-size: 12px; color: #8b97a6; padding-left: 28px;">3 helpers</span>
+        <div style="flex: 1; height: 16px; border-radius: 4px; background: #161b22; position: relative;">
+          <span style="position: absolute; left: 5%; width: 2.5%; top: 0; bottom: 0; border-radius: 3px; background: #b18cf0;"></span>
+          <span style="position: absolute; left: 7.6%; width: 2%; top: 0; bottom: 0; border-radius: 3px; background: #b18cf0;"></span>
+          <span style="position: absolute; left: 9.1%; width: 1.5%; top: 0; bottom: 0; border-radius: 3px; background: #b18cf0;"></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="width: 138px; flex: none; font-size: 12.5px; color: #cfe0f7; padding-left: 14px;">Developer</span>
+        <div style="flex: 1; height: 22px; border-radius: 4px; background: #161b22; position: relative;">
+          <span style="position: absolute; left: 78%; width: 22%; top: 0; bottom: 0; border-radius: 4px; background: #6ea8fe;"></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="width: 138px; flex: none; font-size: 12.5px; color: #5f6b7a; padding-left: 14px;">Architect</span>
+        <div style="flex: 1; height: 22px; border-radius: 4px; background: #161b22; position: relative; border: 1px dashed #262e39;"></div>
+      </div>
+    </div>
+
+    <div style="flex: 1; border: 1px dashed #2f3946; border-radius: 8px; display: flex; flex-direction: column; gap: 7px; padding: 15px 17px; min-height: 0;">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b97a6;">Detail opens below the bar you click</span>
+      <span style="font-size: 12.5px; color: #8b97a6;">Reads well for &ldquo;what overlapped what&rdquo; and for spotting a stalled agent. Costs the persistent
+        agent list, so jumping between two agents means two clicks on a moving chart.</span>
+      <div style="display: flex; gap: 7px; margin-top: 4px;">
+        <span style="height: 9px; flex: 1; border-radius: 3px; background: #1c232c;"></span>
+        <span style="height: 9px; flex: 2; border-radius: 3px; background: #1c232c;"></span>
+        <span style="height: 9px; flex: 1; border-radius: 3px; background: #1c232c;"></span>
+      </div>
+      <div style="display: flex; gap: 7px;">
+        <span style="height: 9px; flex: 3; border-radius: 3px; background: #1c232c;"></span>
+        <span style="height: 9px; flex: 1; border-radius: 3px; background: #1c232c;"></span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

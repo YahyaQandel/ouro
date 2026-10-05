@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Pipeline</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6ea8fe"
+         stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="6" cy="6" r="2.6"></circle>
+      <circle cx="18" cy="12" r="2.6"></circle>
+      <circle cx="6" cy="18" r="2.6"></circle>
+      <path d="M8.4 7.3 15.6 10.7M15.6 13.3 8.4 16.7"></path>
+    </svg>
+    <span id="project">Agent Pipeline</span>
+  </div>
+
+  <div class="vr"></div>
+
+  <select id="task" class="picker" title="task"></select>
+  <span id="run" class="mono-dim"></span>
+  <span id="session" class="mono-dim"></span>
+  <button id="brief" class="ghost" title="summary for continuing this task in a fresh session">Resume brief</button>
+
+  <div class="right">
+    <div class="beacon">
+      <span id="conn" class="dot"></span>
+      <span id="running"></span>
+    </div>
+    <span id="elapsed" class="mono-dim"></span>
+  </div>
+</header>
+
+<nav id="spine" class="spine"></nav>
+
+<main>
+  <aside>
+    <div class="sec-head">
+      <h2>Agents</h2>
+      <span id="agent-count" class="count"></span>
+      <span id="agent-span" class="span-label"></span>
+    </div>
+    <ul id="agent-list"></ul>
+
+    <div class="sec-head">
+      <h2>Artifacts</h2>
+      <span id="artifact-count" class="count"></span>
+    </div>
+    <ul id="artifact-list"></ul>
+  </aside>
+
+  <section class="detail">
+    <div id="detail-empty" class="empty">
+      Select an agent to see the prompt it was given, what it did, and what it
+      reported back.
+    </div>
+
+    <div id="detail" hidden style="display: flex; flex-direction: column; min-height: 0; flex: 1;">
+      <div class="dhead">
+        <h2 id="d-role"></h2>
+        <span id="d-state" class="state"></span>
+        <span id="d-meta" class="dmeta"></span>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button data-tab="dispatch" class="active">Dispatch</button>
+        <button data-tab="activity">Activity <span id="d-tools" class="n"></span></button>
+        <button data-tab="report">Report</button>
+        <span id="d-hint" class="hint"></span>
+      </div>
+
+      <div id="pane-dispatch" class="pane"></div>
+      <div id="pane-activity" class="pane" hidden></div>
+      <div id="pane-report" class="pane" hidden></div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

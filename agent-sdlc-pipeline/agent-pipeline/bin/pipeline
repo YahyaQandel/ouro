@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Entrypoint for the agent-pipeline toolkit.
+
+Works from anywhere: it locates its own lib/, then loads the nearest
+pipeline.toml walking up from your working directory. Symlink it onto PATH
+and one copy serves every project.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib"))
+
+from agentpipeline.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    main()

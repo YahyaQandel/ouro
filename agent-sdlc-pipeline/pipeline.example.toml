@@ -1,0 +1,56 @@
+# Copy to your project root as `pipeline.toml`.
+#
+# This file is the ONLY place project-specific detail belongs. The toolkit in
+# agent-pipeline/ has no project names, paths, or step lists in it. Every
+# setting below is optional — a project with no pipeline.toml still works on
+# generic defaults.
+
+[project]
+# Display name in the dashboard and CLI. Default: the project directory name.
+name = "My Project"
+
+# Where the orchestrator writes per-run artifacts, relative to this file.
+# Default: ".scratch"
+run_dir = ".scratch"
+
+# Run-status file inside a run directory. Default: "pipeline-status.md"
+status_file = "pipeline-status.md"
+
+# Run-dir subdirectories to skip when listing artifacts (binary/noise).
+# Default: ["screenshots"]
+ignore_dirs = ["screenshots"]
+
+# Regex matching this project's issue keys. This is the join: a run directory
+# and the sessions that worked it are grouped under the key found in each, so
+# `pipeline resume <KEY>` can summarise a task that spanned several sessions.
+# Default: [A-Z][A-Z0-9]{1,9}-\d+  (matches JIRA-style keys such as ABC-123)
+task_pattern = "[A-Z][A-Z0-9]{1,9}-\\d+"
+
+# Your pipeline's steps, in order, each with the artifact that proves it ran.
+# A step shows as done once its artifact exists. Rename/reorder freely — the
+# toolkit never assumes these names.
+[[steps]]
+name = "Spec"
+artifact = "spec.md"
+
+[[steps]]
+name = "Implementation"
+artifact = "dev-report.md"
+
+[[steps]]
+name = "Review"
+artifact = "arch-review.md"
+
+[[steps]]
+name = "Test"
+artifact = "test-report.md"
+
+[transcripts]
+# Extra Claude Code config dirs to search for this project's transcripts.
+# $CLAUDE_CONFIG_DIR, the project root, and ~/.claude are always searched;
+# add others here only if you keep sessions somewhere unusual.
+# search = ["~/work/.claude"]
+
+[web]
+# Dashboard port. Default: 7391. Change it if you watch two projects at once.
+port = 7391

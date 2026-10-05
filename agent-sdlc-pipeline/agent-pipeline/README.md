@@ -1,0 +1,128 @@
+# agent-pipeline
+
+Live visibility into a Claude Code multi-agent pipeline: which agents are
+running, what each was told to do, what it did, what it reported back, and
+which artifacts exist.
+
+**This directory is generic.** It contains no project names, paths, agent
+names, or step lists. Drop it into any project. Everything project-shaped
+lives in that project's `pipeline.toml`.
+
+## Where the data comes from
+
+Nothing needs to write logs. Claude Code already records every subagent:
+
+```
+<config-dir>/projects/<project-slug>/<session-id>/subagents/agent-<id>.jsonl
+```
+
+- **record 0** — the dispatch prompt its parent sent it
+- **last assistant text** — its report back
+- **everything between** — its tool-by-tool activity
+
+Those three things *are* the agent-to-agent communication. Parentage is
+recovered by matching a spawn tool call's `prompt` to a child's dispatch, so
+an agent that spawns its own helpers shows up nested rather than flat.
+
+`<config-dir>` is not one fixed place — it can be `$CLAUDE_CONFIG_DIR`,
+`~/.claude`, or a project root that sets itself as one, and the same project
+often has sessions in more than one. All are searched and merged.
+
+## Install into a project
+
+```bash
+# once, from anywhere
+ln -s /path/to/agent-pipeline/bin/pipeline ~/bin/pipeline
+
+# per project
+cp /path/to/agent-pipeline/pipeline.example.toml <project>/pipeline.toml
+$EDITOR <project>/pipeline.toml
+```
+
+Config is resolved from your **working directory** (nearest `pipeline.toml`
+walking up), not from where the toolkit lives — so one copy serves every
+project. A project with no `pipeline.toml` still works on generic defaults.
+
+## Use
+
+```bash
+pipeline                 # agents for the current task, nested as a tree
+pipeline tasks           # every task, with its run and sessions
+pipeline resume PT-185   # summarised brief for continuing a task
+pipeline show <id|name>  # dispatch prompt + report for one agent
+pipeline show dev -t     # ...plus its full tool timeline
+pipeline follow          # stream the active agent's activity
+pipeline web             # live dashboard in a browser
+pipeline config          # resolved config (what the shell scripts read)
+```
+
+Every command takes `--task PT-185` to pin one task; without it, the most
+recently active one wins.
+
+## The task key is the join
+
+A run leaves traces in two unrelated places -- a `.scratch/<slug>/` artifact
+directory and one or more session transcripts -- and nothing on disk links
+them. Resolving each by "most recently touched" independently is what lets one
+task's agents appear beside another task's artifacts.
+
+The issue key (`task_pattern` in pipeline.toml) is the join. It is recovered
+from the run directory name, then from any agent's dispatch prompt, then from
+the session's messages -- in that order, because a session often opens with
+prose naming no ticket at all, and the key only enters when the orchestrator
+is dispatched.
+
+So one task can span several sessions, and the dashboard's task picker
+repoints agents, artifacts and steps together.
+
+## Continuing a task in a new session
+
+A long session eventually has to be abandoned. `pipeline resume <KEY>` prints
+a brief for the next one: run directory and branch, step states, **each
+agent's own report back**, the files actually edited, what is still in flight,
+and which step comes next. The reports are the summary -- they were written by
+their authors at the end of their own work, so nothing is re-derived.
+
+```bash
+pipeline resume PT-185            # print it
+pipeline resume PT-185 --write    # save to <run>/resume-brief.md
+```
+
+In the dashboard, the **Resume brief** button renders the same thing.
+
+`pipeline web` serves a read-only dashboard on loopback: step bar, agent tree
+with live state, artifacts, and per-agent Dispatch / Activity / Report tabs.
+It updates over SSE — no reload. You keep driving the pipeline from Claude
+Code; this only watches.
+
+## Layout
+
+```
+bin/pipeline                     entrypoint (python3, stdlib only)
+bin/pipeline-monitor.sh          terminal pane: run status + artifacts
+bin/pipeline-watch.sh            terminal pane: artifact contents as written
+bin/pipeline-dashboard.applescript   iTerm2 3-pane layout
+lib/agentpipeline/config.py      loads pipeline.toml; all defaults generic
+lib/agentpipeline/locate.py      finds Claude config dirs and sessions
+lib/agentpipeline/transcripts.py parses subagent JSONL into an agent tree
+lib/agentpipeline/runs.py        reads a run's artifacts and step state
+lib/agentpipeline/tasks.py       joins runs + sessions under an issue key
+lib/agentpipeline/resume.py      builds the cross-session handoff brief
+lib/agentpipeline/web.py         stdlib HTTP + SSE server
+lib/agentpipeline/cli.py         terminal front-end
+web/                             dashboard front-end (no build step)
+```
+
+The shell scripts hold no project paths either — they read `pipeline config
+--get run_dir` / `--get memory_dir`, so `pipeline.toml` stays the single
+source of truth.
+
+## Requirements
+
+Python 3.11+ (`tomllib`). No third-party packages, no build step, no install.
+
+## Security
+
+The dashboard binds to `127.0.0.1` only. It serves raw agent transcripts,
+which contain whatever those agents read — treat it as you would the
+transcripts themselves, and don't expose the port.

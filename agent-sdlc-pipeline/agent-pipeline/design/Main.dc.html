@@ -1,0 +1,278 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; background: #0f1216; }
+    * { box-sizing: border-box; }
+    a { color: #6ea8fe; text-decoration: none; }
+    a:hover { color: #9cc4ff; }
+  </style>
+</helmet>
+
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #0f1216; color: #dde3ea; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; line-height: 1.5;">
+
+  <!-- ── Header ────────────────────────────────────────────── -->
+  <div style="height: 56px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 20px; background: #161b22; border-bottom: 1px solid #262e39;">
+    <div style="display: flex; align-items: center; gap: 9px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6ea8fe" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="6" cy="6" r="2.6"></circle>
+        <circle cx="18" cy="12" r="2.6"></circle>
+        <circle cx="6" cy="18" r="2.6"></circle>
+        <path d="M8.4 7.3 15.6 10.7M15.6 13.3 8.4 16.7"></path>
+      </svg>
+      <span style="font-weight: 600; font-size: 14px; letter-spacing: -0.01em;">Traken</span>
+    </div>
+
+    <div style="width: 1px; height: 20px; background: #262e39;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #dde3ea; background: #1c232c; border: 1px solid #2f3946; border-radius: 5px; padding: 3px 9px;">pt-185-row-factory-refactor</span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5f6b7a;">session ddeda15f</span>
+    </div>
+
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 16px;">
+      <div style="display: flex; align-items: center; gap: 7px;">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #5ac57f; box-shadow: 0 0 0 3px rgba(90,197,127,0.16);"></span>
+        <span style="font-size: 12px; color: #8b97a6;">live &middot; 2 agents running</span>
+      </div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5f6b7a;">2h 19m elapsed</span>
+    </div>
+  </div>
+
+  <!-- ── Step spine ────────────────────────────────────────── -->
+  <div style="height: 60px; flex: none; display: flex; align-items: center; gap: 0; padding: 0 20px; background: #12171d; border-bottom: 1px solid #262e39;">
+
+    <div style="display: flex; align-items: center; gap: 8px; padding-right: 14px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5ac57f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-size: 12px; font-weight: 500; color: #dde3ea;">Memory brief</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #5f6b7a;">1m 18s</span>
+      </div>
+    </div>
+    <div style="width: 26px; height: 1px; background: #5ac57f; opacity: 0.45;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 14px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5ac57f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-size: 12px; font-weight: 500; color: #dde3ea;">Product Owner</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #5f6b7a;">11m 08s &middot; 2 iterations</span>
+      </div>
+    </div>
+    <div style="width: 26px; height: 1px; background: #5ac57f; opacity: 0.45;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1a2430; border: 1px solid #2d4256; border-radius: 7px; height: 40px;">
+      <span style="width: 15px; height: 15px; border-radius: 50%; border: 2px solid #6ea8fe; border-top-color: transparent; display: inline-block;"></span>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-size: 12px; font-weight: 600; color: #cfe0f7;">Developer</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #6ea8fe;">running &middot; 24m 35s</span>
+      </div>
+    </div>
+    <div style="width: 26px; height: 1px; background: #262e39;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 14px;">
+      <span style="width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed #3a4553;"></span>
+      <span style="font-size: 12px; color: #5f6b7a;">Architect</span>
+    </div>
+    <div style="width: 26px; height: 1px; background: #262e39;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 14px;">
+      <span style="width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed #3a4553;"></span>
+      <span style="font-size: 12px; color: #5f6b7a;">Manual Tester</span>
+    </div>
+    <div style="width: 26px; height: 1px; background: #262e39;"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding-left: 14px;">
+      <span style="width: 15px; height: 15px; border-radius: 50%; border: 1.5px dashed #3a4553;"></span>
+      <span style="font-size: 12px; color: #5f6b7a;">Automation Tester</span>
+    </div>
+  </div>
+
+  <!-- ── Body ──────────────────────────────────────────────── -->
+  <div style="flex: 1; display: flex; min-height: 0;">
+
+    <!-- Left rail: agents + artifacts -->
+    <div style="width: 372px; flex: none; border-right: 1px solid #262e39; display: flex; flex-direction: column; min-height: 0; background: #12171d;">
+
+      <div style="padding: 16px 16px 8px; display: flex; align-items: baseline; gap: 8px;">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b97a6;">Agents</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #5f6b7a;">6</span>
+        <span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #5f6b7a;">15:51 &rarr; now</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 10px; overflow: hidden;">
+
+        <!-- orchestrator -->
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px;">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #5ac57f; flex: none;"></span>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;">
+            <span style="font-size: 12.5px; font-weight: 600; color: #dde3ea;">Orchestrator</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">spawned 5 agents</span>
+          </div>
+          <div style="width: 92px; flex: none; height: 4px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 0%; width: 100%; top: 0; bottom: 0; border-radius: 2px; background: #5ac57f; opacity: 0.75;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; width: 40px; text-align: right; flex: none;">75 t</span>
+        </div>
+
+        <!-- Product Owner -->
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; margin-left: 16px;">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #2f3946; flex: none;"></span>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;">
+            <span style="font-size: 12.5px; font-weight: 500; color: #c3ccd7;">Product Owner</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">spec.md &middot; 583 lines</span>
+          </div>
+          <div style="width: 92px; flex: none; height: 4px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 1%; width: 9%; top: 0; bottom: 0; border-radius: 2px; background: #7c8b9c;"></span>
+            <span style="position: absolute; left: 5%; width: 2.5%; top: -2px; bottom: -2px; border-radius: 2px; background: #b18cf0;"></span>
+            <span style="position: absolute; left: 7.6%; width: 2%; top: -2px; bottom: -2px; border-radius: 2px; background: #b18cf0;"></span>
+            <span style="position: absolute; left: 9.1%; width: 1.5%; top: -2px; bottom: -2px; border-radius: 2px; background: #b18cf0;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; width: 40px; text-align: right; flex: none;">59 t</span>
+        </div>
+
+        <!-- helpers -->
+        <div style="display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; margin-left: 32px;">
+          <span style="width: 5px; height: 5px; border-radius: 50%; background: #2f3946; flex: none;"></span>
+          <span style="font-size: 12px; color: #8b97a6; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">write spec.md</span>
+          <div style="width: 92px; flex: none; height: 3px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 5%; width: 2.5%; top: 0; bottom: 0; border-radius: 2px; background: #b18cf0;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; width: 40px; text-align: right; flex: none;">3 t</span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; margin-left: 32px;">
+          <span style="width: 5px; height: 5px; border-radius: 50%; background: #2f3946; flex: none;"></span>
+          <span style="font-size: 12px; color: #8b97a6; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">fix conftest fixture claim</span>
+          <div style="width: 92px; flex: none; height: 3px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 7.5%; width: 2%; top: 0; bottom: 0; border-radius: 2px; background: #b18cf0;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; width: 40px; text-align: right; flex: none;">7 t</span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; margin-left: 32px;">
+          <span style="width: 5px; height: 5px; border-radius: 50%; background: #2f3946; flex: none;"></span>
+          <span style="font-size: 12px; color: #8b97a6; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">fix out-of-scope bullet</span>
+          <div style="width: 92px; flex: none; height: 3px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 9%; width: 1.5%; top: 0; bottom: 0; border-radius: 2px; background: #b18cf0;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a; width: 40px; text-align: right; flex: none;">3 t</span>
+        </div>
+
+        <!-- Developer, selected + live -->
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; margin-left: 16px; background: #1a2430; border: 1px solid #2d4256;">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #5ac57f; box-shadow: 0 0 0 3px rgba(90,197,127,0.16); flex: none;"></span>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;">
+            <span style="font-size: 12.5px; font-weight: 600; color: #cfe0f7;">Developer</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #6ea8fe; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">pytest -k test_get_issue</span>
+          </div>
+          <div style="width: 92px; flex: none; height: 4px; border-radius: 2px; background: #1c232c; position: relative;">
+            <span style="position: absolute; left: 78%; width: 22%; top: 0; bottom: 0; border-radius: 2px; background: #6ea8fe;"></span>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #8b97a6; width: 40px; text-align: right; flex: none;">131 t</span>
+        </div>
+      </div>
+
+      <div style="padding: 20px 16px 8px; display: flex; align-items: baseline; gap: 8px;">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b97a6;">Artifacts</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #5f6b7a;">3</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 10px;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6b7a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #c3ccd7; flex: 1;">memory-brief.md</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a;">22 L</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6b7a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #c3ccd7; flex: 1;">pipeline-status.md</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a;">24 L</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5ac57f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #dde3ea; flex: 1;">spec.md</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5ac57f;">583 L</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail -->
+    <div style="flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;">
+
+      <div style="padding: 18px 24px 0; display: flex; align-items: baseline; gap: 12px;">
+        <span style="font-size: 16px; font-weight: 600; letter-spacing: -0.01em;">Developer</span>
+        <span style="font-size: 11px; font-weight: 500; color: #5ac57f; background: rgba(90,197,127,0.12); border: 1px solid rgba(90,197,127,0.28); border-radius: 999px; padding: 2px 9px;">running</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #5f6b7a;">17:40:58 &rarr; now &middot; 370 messages &middot; 131 tool calls</span>
+      </div>
+
+      <div style="display: flex; gap: 2px; padding: 14px 24px 0; border-bottom: 1px solid #262e39;">
+        <span style="font-size: 12.5px; font-weight: 600; color: #dde3ea; padding: 7px 13px; border-bottom: 2px solid #6ea8fe;">Dispatch</span>
+        <span style="font-size: 12.5px; color: #8b97a6; padding: 7px 13px; border-bottom: 2px solid transparent;">Activity <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #5f6b7a;">131</span></span>
+        <span style="font-size: 12.5px; color: #8b97a6; padding: 7px 13px; border-bottom: 2px solid transparent;">Report</span>
+        <span style="margin-left: auto; font-size: 12px; color: #5f6b7a; padding: 7px 4px;">the prompt the orchestrator sent</span>
+      </div>
+
+      <!-- Dispatch pane, rendered as markdown with highlighting -->
+      <div style="flex: 1; overflow: hidden; padding: 20px 24px; display: flex; flex-direction: column; gap: 13px;">
+
+        <p style="margin: 0; font-size: 13.5px; color: #c3ccd7;">
+          You are the <span style="color: #dde3ea; font-weight: 600;">Developer</span> agent in the Traken agent pipeline, implementing ticket
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: #1c232c; border: 1px solid #2f3946; border-radius: 4px; padding: 1px 6px; color: #e0a458;">PT-185</span>.
+        </p>
+
+        <p style="margin: 0; font-size: 13.5px; color: #c3ccd7;">
+          Repo <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #6ea8fe;">/Users/yahya/projects/teracloud/traken</span>, on branch
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #6ea8fe;">feature/pt-185-row-factory-refactor</span>.
+        </p>
+
+        <div style="display: flex; align-items: center; gap: 9px; margin-top: 3px;">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8b97a6;">Read the spec first</span>
+          <span style="flex: 1; height: 1px; background: #262e39;"></span>
+        </div>
+
+        <div style="border-left: 2px solid #e0a458; background: rgba(224,164,88,0.06); border-radius: 0 6px 6px 0; padding: 11px 14px; display: flex; flex-direction: column; gap: 5px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #e0a458;">Single most important constraint</span>
+          <span style="font-size: 13px; color: #c3ccd7;">
+            The chosen approach is <span style="font-weight: 600; color: #dde3ea;">per-cursor</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: #1c232c; border: 1px solid #2f3946; border-radius: 4px; padding: 1px 6px; color: #b18cf0;">dict_row</span>,
+            opt-in only at the 11 converted sites.
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: #1c232c; border: 1px solid #2f3946; border-radius: 4px; padding: 1px 6px; color: #b18cf0;">db.py::get_pool()</span>
+            must NOT be touched.
+          </span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 7px;">
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <span style="width: 5px; height: 5px; border-radius: 50%; background: #5f6b7a; margin-top: 7px; flex: none;"></span>
+            <span style="font-size: 13px; color: #c3ccd7;">Each converted function opens its own
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #b18cf0;">conn.cursor(row_factory=dict_row)</span>.</span>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <span style="width: 5px; height: 5px; border-radius: 50%; background: #5f6b7a; margin-top: 7px; flex: none;"></span>
+            <span style="font-size: 13px; color: #c3ccd7;">Every colliding and computed column MUST get an explicit
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #b18cf0;">AS</span> alias.</span>
+          </div>
+        </div>
+
+        <div style="background: #0b0e12; border: 1px solid #262e39; border-radius: 8px; overflow: hidden; margin-top: 2px;">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 7px 13px; border-bottom: 1px solid #1c232c; background: #12171d;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5f6b7a;">sql</span>
+          </div>
+          <div style="padding: 12px 15px; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.75; white-space: pre;"><span style="color: #f0868c;">SELECT</span> <span style="color: #c3ccd7;">i.id</span> <span style="color: #f0868c;">AS</span> <span style="color: #7fd1b9;">id</span><span style="color: #5f6b7a;">,</span> <span style="color: #c3ccd7;">i.key</span> <span style="color: #f0868c;">AS</span> <span style="color: #7fd1b9;">key</span><span style="color: #5f6b7a;">,</span> <span style="color: #c3ccd7;">ws.name</span> <span style="color: #f0868c;">AS</span> <span style="color: #7fd1b9;">status_name</span><span style="color: #5f6b7a;">,</span>
+       <span style="color: #c3ccd7;">p.key</span> <span style="color: #f0868c;">AS</span> <span style="color: #7fd1b9;">project_key</span><span style="color: #5f6b7a;">,</span> <span style="color: #c3ccd7;">it.name</span> <span style="color: #f0868c;">AS</span> <span style="color: #7fd1b9;">issue_type_name</span></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

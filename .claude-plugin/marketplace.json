@@ -1,0 +1,11 @@
+{
+  "name": "yahya-personal-plugins",
+  "owner": "yahya",
+  "plugins": [
+    {
+      "name": "agent-sdlc-pipeline",
+      "source": "./agent-sdlc-pipeline",
+      "description": "Multi-agent SDLC pipeline (ticket -> spec -> code -> review -> test -> PR) with a live dashboard, configured per project via pipeline.toml"
+    }
+  ]
+}

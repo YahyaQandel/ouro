@@ -1,0 +1,31 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1440, "h": 900 },
+    { "file": "Highlighting.dc.html", "x": 1560, "y": 0, "w": 1040, "h": 900 },
+    { "file": "AltTimeline.dc.html", "x": 0, "y": 1040, "w": 820, "h": 600 }
+  ],
+  "annotations": [
+    {
+      "id": "deliverable",
+      "x": 0,
+      "y": -150,
+      "w": 460,
+      "text": "The direction: tree left, detail right.\nThe agent list carries a duration bar, so nesting and overlap read at a glance — that is what a terminal pane cannot show."
+    },
+    {
+      "id": "text-treatment",
+      "x": 1560,
+      "y": -150,
+      "w": 460,
+      "text": "Six token roles, one hue each.\nActivity rows colour by what the call did to the repo; reports render as markdown, not raw text."
+    },
+    {
+      "id": "alternate",
+      "x": 0,
+      "y": 940,
+      "w": 460,
+      "text": "Low-fi alternate, for comparison — not built.\nTime as the spine instead of the tree."
+    }
+  ],
+  "launch": { "view": "canvas" }
+}
