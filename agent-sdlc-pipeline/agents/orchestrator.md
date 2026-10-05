@@ -506,8 +506,8 @@ Never overwrite a log. In the bug-fix loop, suffix the iteration
   survive verification, deviations from the design>
 ```
 
-`.scratch/pt-172-admin-machine-users/agent-logs/01-product-owner.md` is a
-real example of this shape.
+`.scratch/add-saved-filters/agent-logs/01-product-owner.md` is an example
+of this shape.
 
 ---
 
