@@ -26,6 +26,36 @@ ignore_dirs = ["screenshots"]
 # Default: [A-Z][A-Z0-9]{1,9}-\d+  (matches JIRA-style keys such as ABC-123)
 task_pattern = "[A-Z][A-Z0-9]{1,9}-\\d+"
 
+# --- Sections below are read by the agents (agents/*.md), not the toolkit. ---
+# All optional. When a section or key is blank, the relevant agent asks you
+# for that fact the first time it needs it, instead of guessing or assuming
+# a specific project's values.
+
+# Ticket system agents fetch tickets from and file bugs to.
+[project.tickets]
+api_base = ""        # e.g. "https://your-tracker.example.com/api/v1"
+token_file = ""      # e.g. "api_token.txt" (gitignored, repo root)
+auth_header = "Bearer"
+
+# Tech stack and commands the developer/tester agents need to build, run,
+# and test this project.
+[project.stack]
+backend = ""         # e.g. "FastAPI + Jinja2 + htmx"
+frontend = ""        # e.g. "React/TypeScript (Vite, TanStack Router, React Query)"
+test_command = ""    # e.g. "pytest tests/ -v"
+run_command = ""     # e.g. "make serve"
+
+# A design-system project (e.g. Claude Design) the @uxdesigner agent composes
+# screens against. No generic default exists — leave blank and it will ask.
+[project.design]
+url = ""
+
+# Definition-of-Done checklist items enforced at the end of the pipeline
+# (e.g. changelog entry, docs updates). Leave empty and the orchestrator
+# will ask what applies to this project.
+[project.checklist]
+dod_items = []
+
 # Your pipeline's steps, in order, each with the artifact that proves it ran.
 # A step shows as done once its artifact exists. Rename/reorder freely — the
 # toolkit never assumes these names.
