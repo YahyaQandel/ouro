@@ -129,20 +129,59 @@ curl -s -H "Authorization: $AUTH_HEADER $API_TOKEN" \
 
 Do not echo the token value.
 
-1. Create a feature branch: `git checkout -b feature/<slug>`.
-2. Create a tracking file: `.scratch/<feature-slug>/pipeline-status.md`.
-3. Create the agent log directory: `.scratch/<feature-slug>/agent-logs/`.
+1. **Create an isolated worktree for this issue.** Every issue gets its own
+   git worktree — never work on a ticket directly in the main checkout, and
+   never run two tickets in the same worktree.
+   ```bash
+   git worktree add ../<repo-name>-<ISSUE-ID> -b <ISSUE-ID>-<slug>
+   cd ../<repo-name>-<ISSUE-ID>
+   ```
+   The branch name is `<ISSUE-ID>-<slug>` (e.g. `TW-12-runs-list`), not a
+   bare `feature/<slug>` — the issue key must be mechanically recoverable
+   from the branch name alone, the same way `task_pattern` recovers it from
+   a run directory or a transcript. All subsequent steps run inside this
+   worktree. Remove the worktree (`git worktree remove`) once the PR merges
+   or the ticket is abandoned — do not leave stale worktrees behind.
+2. **Set the issue's status to "In Progress"** (or this project's equivalent
+   start-of-work status) via its configured ticket system
+   (`[project.tickets]` in `pipeline.toml`), before any other step. If the
+   status taxonomy isn't documented in `pipeline.toml`, ask the user once
+   which status means "work has started" and remember it for the rest of
+   this task.
+3. Create a tracking file: `.scratch/<feature-slug>/pipeline-status.md`.
+4. Create the agent log directory: `.scratch/<feature-slug>/agent-logs/`.
    Every step that dispatches an agent writes one file here as it finishes —
    see the **Agent log** instruction in each step below, and the format at
    [Agent Log Format](#agent-log-format). These are the record of what each
    agent was actually asked and what it actually did; the handoff artifacts
    (`spec.md`, `dev-report.md`, …) are its *output*, which is not the same
    thing when an agent goes wrong.
-4. **Retrieve memory**: Use the `memory-retrieval` skill to search
+5. **Retrieve memory**: Use the `memory-retrieval` skill to search
    `memory/episodes/`, `memory/lessons/`, `memory/observations/`, and
    `memory/strategies/` for anything relevant to this ticket. Save the
    memory brief to `.scratch/<feature-slug>/memory-brief.md`. Pass it
    to the Product Owner and Developer as additional context.
+
+### Commit Conventions (apply for the rest of this task)
+
+Every commit created by any agent in this pipeline (you or a dispatched
+agent) follows these rules without exception:
+
+- **The issue ID is in the commit message.** Either as a prefix
+  (`TW-12: add runs-list filter`) or a trailer — pick one convention and
+  stay consistent for the task. A commit with no recoverable issue ID
+  breaks the same join `task_pattern` relies on elsewhere in this pipeline.
+- **No agent/assistant attribution of any kind** — no `Co-Authored-By:
+  Claude`, no `Generated with Claude Code` footer, no mention of any AI
+  tool in the commit message or PR description. Commits and PRs are
+  authored by the user. If this project's own `CLAUDE.md` states a stronger
+  or more specific attribution rule, that rule wins; this is the floor, not
+  a ceiling.
+- **All tests pass before every commit, not just at the end of
+  implementation.** Run this project's `[project.stack].test_command`
+  immediately before each commit — not only at the TDD red/green boundary
+  and not only at final handoff. A commit that introduces a failing test is
+  a broken commit regardless of what comes later in the branch.
 
 ### Step 1a: Product Owner — Draft Brief
 
@@ -365,15 +404,24 @@ cd frontend && npx tsc --noEmit
 
 **Status update**: Write `pipeline-status.md` — set Step 7 to `🔄 In Progress`.
 
-Create the PR with the full agent checklist:
+Create the PR with the full agent checklist. The title carries the issue ID
+(same convention as the branch and commits), and the body carries no agent
+or AI-tool attribution — see **Commit Conventions** above, which applies to
+PR descriptions too:
 
 ```bash
-gh pr create --title "[Feature] <title>" --body "$(cat <<'EOF'
+gh pr create --title "<ISSUE-ID>: <title>" --body "$(cat <<'EOF'
 ## Summary
 <1-3 bullet points from the spec>
 
 ## Changes
 <File-level summary from developer report>
+
+## Design & Acceptance Criteria
+- [x] Implementation matches `design.md` — no undocumented deviations
+- [x] Every acceptance criterion in the spec is met
+- [x] Every acceptance criterion has at least one corresponding test
+      (see the traceability table in `dev-report.md`)
 
 ## Agent Approval Checklist
 
@@ -423,13 +471,39 @@ gh pr create --title "[Feature] <title>" --body "$(cat <<'EOF'
 
 ## Definition of Done
 <checklist from PO spec, all checked>
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
 )"
 ```
 
+**Set the issue's status to "In Review"** (or this project's equivalent)
+via its configured ticket system, immediately after the PR is created —
+same mechanism as the "In Progress" transition in Step 0.
+
 **Status update**: Write `pipeline-status.md` — set Step 7 to `✅ Complete`.
+
+### Step 7.5: Independent PR Review (fresh session)
+
+The agent that wrote the code does not review its own PR — that is not an
+independent check, it is the same context re-reading itself. Once the PR is
+open:
+
+1. **Do not review the PR yourself, in this session.** Tell the user the PR
+   is ready and that it needs an independent review from a fresh session.
+2. If this environment supports launching a separate review (a new Claude
+   Code session, a fresh subagent with no prior context, or whatever this
+   project's tooling provides for an out-of-band review), use it — invoke
+   the `code-review` skill from that fresh context, pointed at the PR,
+   with no handoff of this session's conversation history. The reviewing
+   context's only inputs should be the PR diff, the spec, and `design.md` —
+   not this orchestrator run's reasoning or assumptions.
+3. If no mechanism exists in this environment to start a separate session,
+   say so explicitly to the user rather than silently reviewing inline —
+   a same-session review is not a substitute and must not be reported as
+   satisfying this step.
+4. Findings from that review come back as PR comments or a review report;
+   route any required changes through the normal bug-fix loop (Step 4.5
+   pattern), re-running the affected agents, not by editing code directly
+   in the review session.
 
 ---
 
@@ -642,7 +716,10 @@ Step 4 → 5: arch-review.md exists with verdict AND test-report.md exists with 
 Step 5 → 6: automation-report.md exists AND all Playwright tests passing (3 runs)
              AND agent-logs/05-automation-tester.md exists
 Step 6 → 7: Full test suite output captured AND all green
-Step 7 → 8: PR URL exists
+Step 7 → 7.5: PR URL exists AND issue status set to "In Review"
+Step 7.5 → 8: an independent review was obtained from a fresh session/context,
+             OR the user was explicitly told no such mechanism exists here —
+             never silently treated as satisfied by this session's own review
 Step 8 → done: episode written AND metrics.yaml total_runs == file count in
              memory/episodes/
 ```

@@ -194,6 +194,29 @@ Universal watch-items regardless of stack:
 - [ ] No missing functionality
 - [ ] No extra functionality (scope creep)
 - [ ] No incorrect interpretation
+- [ ] Every acceptance criterion has a real, passing test — verified by you,
+      not taken on the developer's word
+
+**Acceptance criteria → test traceability (build this table yourself —
+do not copy the developer's mapping unchecked):**
+
+| # | Acceptance criterion | Test(s) | Verified? |
+|---|---|---|---|
+| 1 | <criterion text from spec.md> | <test file:name> | Ran it myself: pass/fail |
+
+For every criterion in `spec.md`, find its row. A criterion with no test in
+this table is a finding — "untested acceptance criterion" — not a note, a
+blocker. A row whose test you could not find, could not run, or that
+doesn't actually exercise the stated criterion (e.g. it tests a related but
+different behavior) is the same severity as a missing test; `grep`-finding
+a test's name is not verification — open it and confirm it asserts the
+criterion, then run it yourself.
+
+This table is binding on the design-conformance question too: an
+implementation can follow `design.md` exactly and still fail this section
+if an acceptance criterion from `spec.md` was never implemented or never
+tested — **design conformance and spec faithfulness are both required, and
+neither substitutes for the other.**
 
 **Findings:**
 [List of spec issues, if any]
