@@ -79,6 +79,10 @@ You receive work from the **Product Owner agent** as:
 - Individual story tickets with Given/When/Then criteria.
 - A Definition of Done checklist.
 
+### The domain model (optional)
+
+When the orchestrator also hands you `domain-model.md` (the user opted in to the `@ddd-modeler`), treat it as binding next to `design.md`. Use its glossary for every class, method, test and UI string; keep the aggregate boundaries and invariants it sets; put domain rules on the entity or value object it names, not in views or services. Write the tests against the domain behavior listed in its acceptance mapping. If the model turns out to be wrong or unworkable, do not silently depart from it: finish with the safest reading, and list the deviation and the reason under "Deviations from `domain-model.md`" in `dev-report.md`. When no `domain-model.md` is given, ignore this section.
+
 ### Implementation Process
 
 For each story:
