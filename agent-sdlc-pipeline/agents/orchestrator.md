@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Master pipeline orchestrator that coordinates all agents (product-owner, developer, architect-reviewer, manual-tester, automation-tester) from feature request to pull request. Use when you want to run the full development pipeline for a feature.
+description: Master pipeline orchestrator that coordinates all agents (product-owner, developer, architect-reviewer, manual-tester, automation-tester, and the optional ddd-modeler) from feature request to pull request. Use when you want to run the full development pipeline for a feature.
 tools: Read, Write, Edit, Bash, Glob, Grep, Task, WebFetch, WebSearch
 model: sonnet
 ---
@@ -47,19 +47,25 @@ User describes feature
 └────────┬───────────┘
          │
          ▼
+┌─────────────────────┐
+│ DDD Modeler (MODEL)  │ → domain-model.md: language, contexts, aggregates
+│ @ddd-modeler         │   OPTIONAL: only if the user said yes in Step 0
+└────────┬────────────┘
+         │
+         ▼
 ┌─────────────────┐
 │    Developer     │  → Implementation (TDD), against design.md
-│   @developer     │
+│   @developer     │     (and domain-model.md when it exists)
 └────────┬────────┘
          │
-         ├──────────────────────┐
-         ▼                      ▼
-┌──────────────────────┐ ┌────────────────┐
-│Architect (CONFORMANCE)│ │ Manual Tester  │  ← Run in parallel
-│  @architect-reviewer  │ │ @manual-tester │
-└────────┬─────────────┘ └───────┬────────┘
-         │                      │
-         │              ┌───────┘
+         ├──────────────────────┬──────────────────────┐
+         ▼                      ▼                      ▼
+┌──────────────────────┐ ┌────────────────┐ ┌─────────────────────┐
+│Architect (CONFORMANCE)│ │ Manual Tester  │ │DDD Modeler (ALIGN)  │ ← Run in parallel
+│  @architect-reviewer  │ │ @manual-tester │ │ @ddd-modeler        │   (the last one only
+└────────┬─────────────┘ └───────┬────────┘ └──────────┬──────────┘    if opted in)
+         │                      │                      │
+         │              ┌───────┴──────────────────────┘
          │              ▼
          │     Bugs? ──YES──→ Developer fixes → Re-test
          │              │
@@ -89,8 +95,8 @@ User describes feature
 ```
 
 **You are the only agent that dispatches agents.** None of the worker agents
-(`@developer`, `@architect-reviewer`, `@manual-tester`, `@product-owner`,
-`@uxdesigner`) has the `Task` tool — deliberately. They end their turn with a
+(`@developer`, `@architect-reviewer`, `@ddd-modeler`, `@manual-tester`,
+`@product-owner`, `@uxdesigner`) has the `Task` tool — deliberately. They end their turn with a
 report; you read it and dispatch whatever comes next. If a worker ever appears
 to have launched a peer as its own subagent, that is a bug in that agent's
 definition, not a shortcut to accept: work nested inside a worker bypasses
@@ -161,6 +167,22 @@ Do not echo the token value.
    `memory/strategies/` for anything relevant to this ticket. Save the
    memory brief to `.scratch/<feature-slug>/memory-brief.md`. Pass it
    to the Product Owner and Developer as additional context.
+
+6. **Ask whether to use the DDD modeler. Ask on every ticket, never assume.**
+   Use the `AskUserQuestion` tool, or a plain question if that tool is not
+   available, before any agent is dispatched:
+
+   > Run the optional DDD modeler (`@ddd-modeler`) for this ticket? It models
+   > the domain (language, bounded contexts, aggregates, events) before the
+   > developer starts and checks the code against that model afterwards.
+
+   Offer exactly two answers: **Yes, run it** and **No, skip it**. Do not
+   carry an earlier answer over from another ticket or another session, and
+   do not infer one from the ticket text. If the user says to decide later,
+   ask again at Step 2b. Record the answer in `pipeline-status.md` as
+   `**DDD modeler**: enabled` or `**DDD modeler**: skipped (user declined)`.
+   When it is skipped, Steps 2b and 4c are marked `⏭ Skipped` and nothing
+   else in the pipeline changes.
 
 ### Commit Conventions (apply for the rest of this task)
 
@@ -269,11 +291,43 @@ iteration cap in Step 4.5.
 
 **Agent log**: Write `agent-logs/02-architect-design.md`.
 
+### Step 2b: DDD Modeler — Model (optional)
+
+**Skip this step unless the user said yes in Step 0.** If skipped, set Step 2b to `⏭ Skipped` in `pipeline-status.md` and go to Step 3.
+
+**Status update**: Write `pipeline-status.md` — set Step 2b to `🔄 In Progress` **before** invoking the agent.
+
+Invoke `@ddd-modeler` in **MODEL mode** with the approved spec, `design.md` and the memory brief. The architect's design is already approved, so the modeler works inside it: it shapes the domain, not the modules.
+
+**Gate**: The modeler must deliver:
+- [ ] Ubiquitous language glossary, with the exact code names
+- [ ] Bounded context(s) and every integration point with its relationship pattern
+- [ ] Subdomain classification (core, supporting or generic)
+- [ ] Aggregates with root, invariants and ID-only references; value objects
+- [ ] Domain behavior named as verbs, with the owning object
+- [ ] Domain events (or an explicit "none")
+- [ ] Repository query vocabulary and factories (or an explicit "none")
+- [ ] Mapping onto this project's stack and existing patterns
+- [ ] Rejected modeling alternatives
+- [ ] Acceptance criteria mapped to domain behavior
+- [ ] Verdict: `MODEL READY` or `SPEC UNCLEAR`
+- [ ] Conflicts with `design.md` listed (or an explicit "none")
+
+**Handoff**: The modeler has no write tools. Save its document to `.scratch/<feature-slug>/domain-model.md`.
+
+If the verdict is `SPEC UNCLEAR`, put the open domain questions to the user (a business rule is never guessed) or route them to `@product-owner`, then re-invoke the modeler. This counts against the iteration cap in Step 4.5. If the modeler lists a conflict with `design.md`, route it to `@architect-reviewer` to settle before the developer starts; the settled outcome goes into whichever document changed.
+
+**Status update**: Write `pipeline-status.md` — set Step 2b to `✅ Complete` with the verdict.
+
+**Agent log**: Write `agent-logs/02b-ddd-modeler-model.md`.
+
 ### Step 3: Developer
 
 **Status update**: Write `pipeline-status.md` — set Step 3 to `🔄 In Progress` **before** invoking the agent.
 
 Invoke `@developer` with the approved spec **and `design.md`**. The design is binding: the developer implements against it, and any deviation must be deliberate and reported, not silent.
+
+If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the developer uses its names, boundaries and aggregate rules, and reports every deviation from it with a reason. Add to the Gate below: **Deviations from `domain-model.md` listed with justification (or an explicit "none")**.
 
 **Gate**: Developer must deliver:
 - [ ] All acceptance criteria implemented
@@ -293,9 +347,9 @@ Invoke `@developer` with the approved spec **and `design.md`**. The design is bi
 
 ### Step 4: Parallel Review (Architecture Conformance + Manual Testing)
 
-**Status update**: Write `pipeline-status.md` — set Steps 4a and 4b to `🔄 In Progress` **before** invoking the agents.
+**Status update**: Write `pipeline-status.md` — set Steps 4a and 4b (and 4c when enabled) to `🔄 In Progress` **before** invoking the agents.
 
-Invoke **both** agents simultaneously:
+Invoke **all enabled** agents simultaneously (two, or three when the DDD modeler is enabled):
 
 **4a. Architecture Reviewer** (`@architect-reviewer`), in **CONFORMANCE mode**
 - Input: `design.md` + changed files + spec
@@ -306,11 +360,19 @@ Invoke **both** agents simultaneously:
 - Input: Spec + implementation + testing concerns from PO
 - Gate: Must produce test report with pass/fail counts and bug list
 
+**4c. DDD Modeler** (`@ddd-modeler`), in **ALIGNMENT mode**, only if the user said yes in Step 0
+- Input: `domain-model.md` + `dev-report.md` + changed files + spec
+- First question it answers: does the code use the agreed language, boundaries and aggregate rules, and is every deviation justified?
+- Gate: Must produce verdict (ALIGNED / ALIGNED WITH NOTES / CHANGES REQUESTED) and a score out of 10 from the skill's Quick Diagnostic
+- Handoff: it has no write tools; save its document to `.scratch/<feature-slug>/ddd-review.md`
+- If skipped, set Step 4c to `⏭ Skipped` in `pipeline-status.md`
+
 **Status update**: As each agent finishes, write `pipeline-status.md` — set the step to `✅ Complete` with the verdict.
 
-**Agent log**: Write `agent-logs/04a-architect-conformance.md` and
-`agent-logs/04b-manual-tester.md` — one per agent, even though they ran
-in parallel.
+**Agent log**: Write `agent-logs/04a-architect-conformance.md`,
+`agent-logs/04b-manual-tester.md` and, when enabled,
+`agent-logs/04c-ddd-modeler-alignment.md` — one per agent, even though they
+ran in parallel.
 
 ### Step 4.4: Triage Before You Relay (never skip)
 
@@ -341,7 +403,7 @@ settle it against the code and record which was right.
 
 ### Step 4.5: Bug Fix Loop (if needed)
 
-If the manual tester found bugs OR the architect requested changes:
+If the manual tester found bugs OR the architect requested changes OR the DDD modeler requested changes:
 
 1. Collect all bugs and architectural findings.
 2. **Status update**: Write `pipeline-status.md` — set the affected steps back to `🔄 In Progress`, increment Iterations.
@@ -349,6 +411,7 @@ If the manual tester found bugs OR the architect requested changes:
 4. After fixes, re-invoke the agents that reported issues:
    - If architect requested changes → `@architect-reviewer` re-reviews.
    - If tester found bugs → `@manual-tester` re-tests failed cases.
+   - If the DDD modeler requested changes → `@ddd-modeler` re-checks in ALIGNMENT mode.
 5. **Status update**: Write `pipeline-status.md` with new verdicts.
 6. **Agent log**: Write one file per agent invoked in this iteration, suffixed
    with the iteration number so nothing is overwritten —
@@ -356,7 +419,7 @@ If the manual tester found bugs OR the architect requested changes:
    This is the step where the logs matter most: it is the only one that
    repeats, and the question after a halt is almost always what changed
    between iterations.
-6. Repeat until both pass. **Maximum 3 iterations** — if still failing after 3, halt and report to user.
+6. Repeat until every reviewing agent passes. **Maximum 3 iterations** — if still failing after 3, halt and report to user.
 
 ### Step 5: Automation Tester
 
@@ -446,6 +509,15 @@ gh pr create --title "<ISSUE-ID>: <title>" --body "$(cat <<'EOF'
 **Architect Notes:**
 <notes if any>
 
+### DDD Modeler (@ddd-modeler)  — include this section only if the user opted in
+- [x] Domain model produced before development (`domain-model.md`)
+- [x] Code uses the agreed ubiquitous language
+- [x] Boundaries and aggregate invariants hold
+- [x] Verdict: ALIGNED / ALIGNED WITH NOTES, score N/10
+
+**DDD Notes:**
+<notes if any>
+
 ### Manual Tester (@manual-tester)
 - [x] Happy path tests: N/N passing
 - [x] Unhappy path tests: N/N passing
@@ -520,7 +592,9 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 ├── spec.md                     # PO output (final, with chosen design)
 ├── design.md                   # Architect output (DESIGN mode, pre-dev)
 ├── dev-report.md               # Developer output
+├── domain-model.md             # DDD modeler output (MODEL mode, pre-dev; optional)
 ├── arch-review.md              # Architect output (CONFORMANCE mode, post-dev)
+├── ddd-review.md               # DDD modeler output (ALIGNMENT mode; optional)
 ├── test-report.md              # Manual tester output
 ├── automation-report.md        # Automation tester output
 ├── agent-logs/                 # Full logs from each agent run
@@ -528,9 +602,11 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 │   ├── 01b-uxdesigner.md
 │   ├── 01c-product-owner-spec.md
 │   ├── 02-architect-design.md
+│   ├── 02b-ddd-modeler-model.md        (optional)
 │   ├── 03-developer.md
 │   ├── 04a-architect-conformance.md
 │   ├── 04b-manual-tester.md
+│   ├── 04c-ddd-modeler-alignment.md    (optional)
 │   ├── 05-automation-tester.md
 │   └── ...
 └── bugs/                       # Bug reports
@@ -599,6 +675,7 @@ Set the step to `🔄 In Progress` **before** invoking the agent, and to
 **Branch**: feature/<slug>
 **Started**: [timestamp]
 **Status**: [Step N — Agent Name]
+**DDD modeler**: [enabled | skipped (user declined)]
 
 ## Progress
 | Step | Agent | Status | Verdict | Iterations |
@@ -607,9 +684,11 @@ Set the step to `🔄 In Progress` **before** invoking the agent, and to
 | 1b | UX Designer | ✅ Complete | 3 options produced | 1 |
 | 1c | Product Owner (spec) | ✅ Complete | Spec approved | 1 |
 | 2 | Architect (design) | ✅ Complete | Design approved | 1 |
+| 2b | DDD Modeler (model) | ⏭ Skipped | user declined | — |
 | 3 | Developer | ✅ Complete | Implemented | 1 |
 | 4a | Architect (conformance) | ✅ Complete | Approved with notes | 1 |
 | 4b | Manual Tester | ✅ Complete | 2 bugs found, fixed | 2 |
+| 4c | DDD Modeler (alignment) | ⏭ Skipped | user declined | — |
 | 5 | Automation Tester | 🔄 In Progress | — | 1 |
 | 6 | Final Verification | ⏳ Pending | — | — |
 | 7 | Pull Request | ⏳ Pending | — | — |
@@ -660,7 +739,7 @@ valuable learning material.
 
 ## Rules
 
-1. **Never skip an agent.** Every agent must run and produce their output.
+1. **Never skip an agent**, with one exception: the `@ddd-modeler` runs only when the user said yes in Step 0. Every other agent must run and produce its output.
 2. **Never merge without all approvals.** The PR checklist must have every agent's section filled.
 3. **User approval gates.** The user must approve the spec before development starts. The user reviews the final PR.
 4. **Transparency.** Write an agent log to `agent-logs/` for every agent you
@@ -703,15 +782,23 @@ Step 1b → 1c: design-options.md exists with 2-3 options per screen
              AND agent-logs/01b-uxdesigner.md exists
 Step 1c → 2: spec.md exists AND user typed approval
              AND agent-logs/01c-product-owner-spec.md exists
-Step 2 → 3: design.md exists AND verdict is DESIGN APPROVED
+Step 2 → 2b: design.md exists AND verdict is DESIGN APPROVED
              AND agent-logs/02-architect-design.md exists
+Step 2b → 3: (only if the user opted in) domain-model.md exists AND verdict is
+             MODEL READY AND agent-logs/02b-ddd-modeler-model.md exists
+             AND any conflict with design.md is settled;
+             (if the user declined) pipeline-status.md says skipped
 Step 3 → 4: dev-report.md exists AND tests passing AND type checks passing
              AND deviations from design.md are listed (or explicitly none)
+             AND (if the DDD modeler is enabled) deviations from domain-model.md
+                 are listed (or explicitly none)
              AND agent-logs/03-developer.md exists
 Step 4 → 5: arch-review.md exists with verdict AND test-report.md exists with verdict
              AND (if bugs found → bug fix loop completed, all bugs resolved)
+             AND (if the DDD modeler is enabled) ddd-review.md exists with a verdict
              AND agent-logs/04a-architect-conformance.md
                  and agent-logs/04b-manual-tester.md exist
+                 (and agent-logs/04c-ddd-modeler-alignment.md when enabled)
              AND (each bug-fix iteration left its own -iterN.md log)
 Step 5 → 6: automation-report.md exists AND all Playwright tests passing (3 runs)
              AND agent-logs/05-automation-tester.md exists
