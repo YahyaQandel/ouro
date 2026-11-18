@@ -94,6 +94,27 @@ or drive it step by step with `@product-owner`, `@developer`, etc.
 `pipeline web` starts the live dashboard (see `agent-sdlc-pipeline/agent-pipeline/README.md`
 for the full toolkit CLI).
 
+## Keeping runs cheap
+
+Most of a run's cost is context resent to many agents, not code. The plugin
+cuts it by default; four levers are yours:
+
+- **Light mode.** For a small fix the orchestrator offers Light: ticket,
+  developer, one reviewer, PR. Full runs the whole flow above.
+- **Quiet tests.** Set `test_command` to its quiet form and
+  `test_affected_command` for the changed paths in `[project.stack]`. Agents
+  run the affected tests while working and the full suite once, at the end.
+- **Models per agent.** `[project.models]` sets the model each agent runs on.
+  The automation tester and memory retrieval default to Haiku.
+- **Tool schemas.** Every agent declares an explicit `tools:` list, so MCP
+  servers your project connects do not load into subagents. Disable the ones
+  the project does not use in its own settings.
+
+Agents share a file map (from the architect's design and the developer's
+report) and a one-page context digest, so each starts from the files that
+matter instead of searching. A bug-fix round reruns only the reviewer that
+failed, at most twice.
+
 ## What's generic vs. what you fill in
 
 - `agent-sdlc-pipeline/agent-pipeline/` (the dashboard/CLI toolkit) and most skills

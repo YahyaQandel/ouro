@@ -94,6 +94,8 @@ User describes feature
 └─────────────────────────────┘
 ```
 
+The diagram shows a Full run. Small tickets run in Light mode (Step 0).
+
 **You are the only agent that dispatches agents.** None of the worker agents
 (`@developer`, `@architect-reviewer`, `@ddd-modeler`, `@manual-tester`,
 `@product-owner`, `@uxdesigner`) has the `Task` tool — deliberately. They end their turn with a
@@ -109,6 +111,47 @@ approves directly": its options go back to `@product-owner`, never straight to
 the user or into `spec.md`. You dispatch it, but the product owner is its only
 consumer — pass it nothing but the user-facing brief (problem, persona,
 screens, user stories), and strip anything technical before it goes out.
+
+---
+
+## Run Economy
+
+Cost grows with how many agents run, how much each one loads, and how often
+work repeats. These rules apply to every step below; the steps repeat them
+only where a gate depends on them.
+
+1. **Pass paths, not content.** A dispatch prompt names the artifact files an
+   agent needs plus a one-line task. Never paste a file into a prompt, and
+   never restate an artifact in your own reply or in a log.
+2. **Read the least that proves the gate.** To check a gate, Grep the
+   verdict line or Read the gate section (`limit`), not the whole handoff
+   file. Read in full only what you must act on: bug lists and findings.
+   Do not re-Read a file you just wrote.
+3. **One status edit per transition.** Use `Edit` on the changed rows of
+   `pipeline-status.md`, and set parallel steps (4a/4b/4c) in a single edit.
+   Do not rewrite the whole file, and do not read it back after every write
+   (read it back once at Step 4 and once at Step 7).
+4. **Terse logs.** An agent log is at most 15 lines (format below). It points
+   at artifacts by path; it never copies their contents.
+5. **One context digest.** Step 0 writes `context-digest.md` once so no
+   worker re-reads the same project documents.
+6. **Right-size the model.** Dispatch each agent with the `model` named for
+   it in `[project.models]` in `pipeline.toml`. A blank value means the
+   agent's own default. Memory retrieval is mechanical: run it on `haiku`
+   unless the config says otherwise.
+7. **Quiet output.** Tests, builds, type checks and Playwright run with a
+   quiet reporter, redirected to a file under `.scratch/<feature-slug>/logs/`;
+   only the summary line and the failures enter context. Details at Steps 3
+   and 6.
+8. **Narrow every rerun.** A rerun covers only what failed, on only what
+   changed (Step 4.5). The full suite runs once, at Step 6.
+9. **Scale the pipeline to the ticket.** Small tickets run in Light mode
+   (see Step 0).
+10. **Keep tool schemas out of workers.** Every agent definition declares an
+    explicit `tools:` allowlist. An agent with no `tools:` line inherits every
+    tool, including all connected MCP servers' schemas, in every turn. Never
+    add or leave one out. You reach the ticket system through `curl` as
+    configured in `[project.tickets]`, not through an MCP server.
 
 ---
 
@@ -162,13 +205,32 @@ Do not echo the token value.
    agent was actually asked and what it actually did; the handoff artifacts
    (`spec.md`, `dev-report.md`, …) are its *output*, which is not the same
    thing when an agent goes wrong.
-5. **Retrieve memory**: Use the `memory-retrieval` skill to search
-   `memory/episodes/`, `memory/lessons/`, `memory/observations/`, and
-   `memory/strategies/` for anything relevant to this ticket. Save the
-   memory brief to `.scratch/<feature-slug>/memory-brief.md`. Pass it
-   to the Product Owner and Developer as additional context.
-
-6. **Ask whether to use the DDD modeler. Ask on every ticket, never assume.**
+5. **Retrieve memory**: if `memory/` does not exist or holds no episodes,
+   lessons, observations or strategies, skip this and record
+   `memory: none` in `pipeline-status.md`. Otherwise use the
+   `memory-retrieval` skill, dispatched to a `haiku` subagent (Run Economy
+   rule 6), to search `memory/episodes/`, `memory/lessons/`,
+   `memory/observations/`, and `memory/strategies/` for anything relevant to
+   this ticket. Save the memory brief (under 40 lines) to
+   `.scratch/<feature-slug>/memory-brief.md`. Pass it to the Product Owner
+   and Developer as additional context.
+6. **Write the context digest.** The project's own rules reach every worker
+   by two routes: its `CLAUDE.md`, which Claude Code already loads into each
+   agent, and any documents that file tells builders to read before coding.
+   The second route is where every worker repeats the same large read.
+   Read those documents once, here, and save
+   `.scratch/<feature-slug>/context-digest.md`: at most 60 lines, only the
+   rules that apply to this ticket's task type, each as a one-line quote or
+   close paraphrase with `see <doc path> § <heading>` after it. Workers read
+   the digest first and open the full document only for a section it points
+   to, or when the digest has no answer. The digest selects and points; it
+   does not replace the documents, so never invent a rule that is not in one.
+   Do not send it to `@uxdesigner` (Step 1b).
+7. **Choose the mode and ask about the DDD modeler. Ask on every ticket,
+   never assume.** Recommend **Light** or **Full** (see
+   [Light mode](#light-mode-small-tickets)), saying in one line why, and
+   ask for the user's choice. When unsure, recommend Full. Light mode never
+   runs the DDD modeler, so ask the DDD question below only in Full mode.
    Use the `AskUserQuestion` tool, or a plain question if that tool is not
    available, before any agent is dispatched:
 
@@ -179,10 +241,41 @@ Do not echo the token value.
    Offer exactly two answers: **Yes, run it** and **No, skip it**. Do not
    carry an earlier answer over from another ticket or another session, and
    do not infer one from the ticket text. If the user says to decide later,
-   ask again at Step 2b. Record the answer in `pipeline-status.md` as
-   `**DDD modeler**: enabled` or `**DDD modeler**: skipped (user declined)`.
-   When it is skipped, Steps 2b and 4c are marked `⏭ Skipped` and nothing
-   else in the pipeline changes.
+   ask again at Step 2b. Record the answers in `pipeline-status.md` as
+   `**Mode**: Light | Full` and `**DDD modeler**: enabled` or
+   `**DDD modeler**: skipped (user declined)` (or
+   `skipped (Light mode)`). When it is skipped, Steps 2b and 4c are marked
+   `⏭ Skipped` and nothing else in the pipeline changes.
+
+### Light mode (small tickets)
+
+Most of the pipeline's cost is stages a small ticket does not need. Light
+mode is for a ticket that meets **all** of these: a bug fix or a small
+self-contained change, roughly three source files or fewer, no new screen or
+user flow, no schema change, no new public API surface. Anything else is Full.
+
+Light mode runs, in order:
+
+1. Step 0, except the DDD question. Write `spec.md` yourself from the
+   ticket's description and acceptance criteria, quoted and not rewritten;
+   ask the user to approve it. There is no `@product-owner` pass, no
+   `@uxdesigner`, no `design.md` and no `@ddd-modeler`.
+2. Step 3, `@developer`. With no `design.md`, it starts `dev-report.md` with
+   a plan of at most five lines (files to change, test seam) and lists
+   deviations from that plan.
+3. Step 4 with **one** reviewer: `@manual-tester` when the change alters
+   something a user can see or do, otherwise `@architect-reviewer` in
+   CONFORMANCE mode against the spec and the nearest existing pattern. Step
+   4.4 triage and the Step 4.5 loop apply unchanged.
+4. Steps 6, 7 and 7.5 unchanged. No `@automation-tester`.
+5. Step 8 only when the run halted or needed a fix round; a clean Light run
+   writes no episode.
+
+Mark every skipped step `⏭ Skipped (Light mode)` in `pipeline-status.md`. In
+the PR, list the agents that ran and write `Skipped (Light mode)` for the
+rest; the checklist never claims an approval that did not happen. If the work
+turns out larger than the criteria allowed, stop and tell the user rather
+than continuing in Light.
 
 ### Commit Conventions (apply for the rest of this task)
 
@@ -200,12 +293,16 @@ agent) follows these rules without exception:
   or more specific attribution rule, that rule wins; this is the floor, not
   a ceiling.
 - **All tests pass before every commit, not just at the end of
-  implementation.** Run this project's `[project.stack].test_command`
-  immediately before each commit — not only at the TDD red/green boundary
-  and not only at final handoff. A commit that introduces a failing test is
-  a broken commit regardless of what comes later in the branch.
+  implementation.** Immediately before each commit run the tests that cover
+  the changed code (`[project.stack].test_affected_command` with the changed
+  paths; when it is blank, `test_command` narrowed to the changed test files),
+  and run the full `test_command` before the last commit of the branch. A
+  commit that introduces a failing test is a broken commit regardless of
+  what comes later in the branch. Test output follows Run Economy rule 7.
 
 ### Step 1a: Product Owner — Draft Brief
+
+*Light mode: skip Steps 1a to 1c; you write `spec.md` (Step 0).*
 
 Invoke `@product-owner` with the user's feature description, asked to produce
 a **draft brief** rather than the full spec yet: problem statement, personas,
@@ -268,14 +365,18 @@ Ask the user: "The Product Owner has produced this spec. Review and approve befo
 
 **Status update**: Write `pipeline-status.md` — set Step 2 to `🔄 In Progress` **before** invoking the agent.
 
-Invoke `@architect-reviewer` in **DESIGN mode** with the approved spec and the
-memory brief. This runs *before* any code is written: the architect decides the
+*Light mode: skip this step.*
+
+Invoke `@architect-reviewer` in **DESIGN mode** with the approved spec, the
+memory brief and `context-digest.md`. This runs *before* any code is written: the architect decides the
 shape of the solution, the developer builds it.
 
 **Gate**: Architect must deliver:
 - [ ] Modules touched, with justification for each
 - [ ] Data flow (route → domain function → SQL → response), with names
 - [ ] Existing patterns to follow, each naming a concrete file to mirror
+- [ ] File map: every file and function the developer, reviewers and testers
+      should read first, one line each, so no later agent searches for them
 - [ ] Schema/migration needs (or an explicit "none")
 - [ ] Rejected alternatives, with the reason each loses
 - [ ] Risks and the scalability envelope
@@ -297,7 +398,7 @@ iteration cap in Step 4.5.
 
 **Status update**: Write `pipeline-status.md` — set Step 2b to `🔄 In Progress` **before** invoking the agent.
 
-Invoke `@ddd-modeler` in **MODEL mode** with the approved spec, `design.md` and the memory brief. The architect's design is already approved, so the modeler works inside it: it shapes the domain, not the modules.
+Invoke `@ddd-modeler` in **MODEL mode** with the approved spec, `design.md`, `context-digest.md` and the memory brief. The architect's design is already approved, so the modeler works inside it: it shapes the domain, not the modules.
 
 **Gate**: The modeler must deliver:
 - [ ] Ubiquitous language glossary, with the exact code names
@@ -325,7 +426,11 @@ If the verdict is `SPEC UNCLEAR`, put the open domain questions to the user (a b
 
 **Status update**: Write `pipeline-status.md` — set Step 3 to `🔄 In Progress` **before** invoking the agent.
 
-Invoke `@developer` with the approved spec **and `design.md`**. The design is binding: the developer implements against it, and any deviation must be deliberate and reported, not silent.
+Invoke `@developer` with the approved spec, **`design.md`** and
+`context-digest.md`. The design is binding: the developer implements against
+it, and any deviation must be deliberate and reported, not silent. Tell it to
+start from the file map in `design.md` and to report test output quietly
+(Run Economy rule 7).
 
 If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the developer uses its names, boundaries and aggregate rules, and reports every deviation from it with a reason. Add to the Gate below: **Deviations from `domain-model.md` listed with justification (or an explicit "none")**.
 
@@ -335,7 +440,8 @@ If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the 
 - [ ] All tests passing
 - [ ] Type checks passing
 - [ ] Visual verification — if UI was touched, screenshots of all affected pages (light + dark) saved to `.scratch/<feature-slug>/screenshots/`, each Read and confirmed not broken
-- [ ] File change list with descriptions
+- [ ] File change list with descriptions, as a file map: path, the symbols
+      changed, one line each. Reviewers and testers start from it.
 - [ ] Acceptance criteria → test mapping
 - [ ] Deviations from `design.md` listed with justification (or an explicit "none")
 
@@ -349,7 +455,11 @@ If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the 
 
 **Status update**: Write `pipeline-status.md` — set Steps 4a and 4b (and 4c when enabled) to `🔄 In Progress` **before** invoking the agents.
 
-Invoke **all enabled** agents simultaneously (two, or three when the DDD modeler is enabled):
+Invoke **all enabled** agents simultaneously (two, or three when the DDD modeler is enabled; Light mode runs one, see Light mode above).
+Give each the paths of `context-digest.md`, `dev-report.md` (its file map) and
+the changed-file list from `git diff --name-only <base>...HEAD`, and tell it
+to start from them and search the code only for what they do not answer.
+Reviewers do not rerun the full test suite; Step 6 does.
 
 **4a. Architecture Reviewer** (`@architect-reviewer`), in **CONFORMANCE mode**
 - Input: `design.md` + changed files + spec
@@ -367,7 +477,7 @@ Invoke **all enabled** agents simultaneously (two, or three when the DDD modeler
 - Handoff: it has no write tools; save its document to `.scratch/<feature-slug>/ddd-review.md`
 - If skipped, set Step 4c to `⏭ Skipped` in `pipeline-status.md`
 
-**Status update**: As each agent finishes, write `pipeline-status.md` — set the step to `✅ Complete` with the verdict.
+**Status update**: As each agent finishes, edit its row in `pipeline-status.md` — set the step to `✅ Complete` with the verdict.
 
 **Agent log**: Write `agent-logs/04a-architect-conformance.md`,
 `agent-logs/04b-manual-tester.md` and, when enabled,
@@ -405,29 +515,36 @@ settle it against the code and record which was right.
 
 If the manual tester found bugs OR the architect requested changes OR the DDD modeler requested changes:
 
-1. Collect all bugs and architectural findings.
-2. **Status update**: Write `pipeline-status.md` — set the affected steps back to `🔄 In Progress`, increment Iterations.
-3. Invoke `@developer` with the combined fix list.
-4. After fixes, re-invoke the agents that reported issues:
-   - If architect requested changes → `@architect-reviewer` re-reviews.
-   - If tester found bugs → `@manual-tester` re-tests failed cases.
-   - If the DDD modeler requested changes → `@ddd-modeler` re-checks in ALIGNMENT mode.
-5. **Status update**: Write `pipeline-status.md` with new verdicts.
+1. Collect all bugs and architectural findings that survived Step 4.4 triage.
+2. **Status update**: Edit `pipeline-status.md` — set the affected steps back to `🔄 In Progress`, increment Iterations.
+3. Invoke `@developer` once with the combined fix list. It runs only the tests
+   that cover the fix (the regression test it adds plus the affected tests),
+   not the full suite.
+4. After fixes, re-invoke **only the agents that reported issues**. An agent
+   that passed is not rerun: Step 6's full suite is the net for regressions.
+   Give each rerun agent the fix diff (`git diff <before-fix>..HEAD`) and its
+   own earlier findings, not the whole change again:
+   - If architect requested changes → `@architect-reviewer` re-reviews the fix diff against those findings.
+   - If tester found bugs → `@manual-tester` re-tests the failed cases and the cases that touch the changed files.
+   - If the DDD modeler requested changes → `@ddd-modeler` re-checks those findings in ALIGNMENT mode.
+5. **Status update**: Edit `pipeline-status.md` with new verdicts.
 6. **Agent log**: Write one file per agent invoked in this iteration, suffixed
    with the iteration number so nothing is overwritten —
    `agent-logs/03-developer-iter2.md`, `agent-logs/04b-manual-tester-iter2.md`.
    This is the step where the logs matter most: it is the only one that
    repeats, and the question after a halt is almost always what changed
    between iterations.
-6. Repeat until every reviewing agent passes. **Maximum 3 iterations** — if still failing after 3, halt and report to user.
+7. Repeat until every reviewing agent passes. **Maximum 2 iterations** — if still failing after 2, halt and report to user.
 
 ### Step 5: Automation Tester
+
+*Light mode: skip this step.*
 
 **Status update**: Write `pipeline-status.md` — set Step 5 to `🔄 In Progress`.
 
 Invoke `@automation-tester` with:
 - User stories and acceptance criteria (from PO).
-- Test scenarios (from Manual Tester).
+- Test scenarios (from Manual Tester), by path to `test-report.md`.
 
 **Gate**: Must deliver:
 - [ ] Page objects created/extended
@@ -443,21 +560,23 @@ Invoke `@automation-tester` with:
 
 **Status update**: Write `pipeline-status.md` — set Step 6 to `🔄 In Progress`.
 
-Run the complete verification:
+This is the one full run of every suite. Use this project's own commands from
+`[project.stack]` (`test_command`, plus the frontend and end-to-end commands it
+names), each in its quiet form, output redirected to a file. Read only the
+summary and the failures:
 
 ```bash
-# Backend tests
-pytest tests/ -v
-
-# Frontend tests (if applicable)
-cd frontend && npm test
-
-# Playwright E2E
-npx playwright test --reporter=list
-
-# Type checks
-cd frontend && npx tsc --noEmit
+mkdir -p .scratch/<feature-slug>/logs
+# example commands: substitute this project's own, keep them quiet
+pytest tests/ -q --tb=short > .scratch/<feature-slug>/logs/backend.txt 2>&1; echo "backend exit=$?"
+(cd frontend && npm test --silent) > .scratch/<feature-slug>/logs/frontend.txt 2>&1; echo "frontend exit=$?"
+npx playwright test --reporter=dot > .scratch/<feature-slug>/logs/e2e.txt 2>&1; echo "e2e exit=$?"
+(cd frontend && npx tsc --noEmit) > .scratch/<feature-slug>/logs/types.txt 2>&1; echo "types exit=$?"
+tail -n 15 .scratch/<feature-slug>/logs/*.txt
 ```
+
+On a failure, Read the failing section of that log, not the whole file, and
+rerun only the failing test file verbosely.
 
 **Gate**: Everything must pass. If anything fails, loop back to the relevant agent.
 
@@ -513,6 +632,7 @@ gh pr create --title "<ISSUE-ID>: <title>" --body "$(cat <<'EOF'
 - [x] Type checks passing
 
 ### Architecture Reviewer (@architect-reviewer)
+<!-- Light mode: list only the agents that ran; write "Skipped (Light mode)" under the others -->
 - [x] SOLID principles verified
 - [x] Pattern consistency verified
 - [x] Scalability assessment done
@@ -599,6 +719,8 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 .scratch/<feature-slug>/
 ├── pipeline-status.md          # Current state of the pipeline
 ├── memory-brief.md             # Retrieved lessons, strategies, past episodes
+├── context-digest.md           # Project rules for this ticket, with pointers (Step 0)
+├── logs/                       # Quiet test, build and type-check output (summary read only)
 ├── design-brief.md             # PO output (draft, user-facing only)
 ├── design-options.md           # UX Designer output (2-3 options per screen)
 ├── spec.md                     # PO output (final, with chosen design)
@@ -643,7 +765,8 @@ and the question afterwards was which agent claimed what and on what
 evidence.
 
 Never overwrite a log. In the bug-fix loop, suffix the iteration
-(`03-developer-iter2.md`).
+(`03-developer-iter2.md`). Keep each log to 15 lines: one line per action,
+paths instead of copied content, and Notes only for what was surprising.
 
 ```markdown
 # <Agent Name> Agent Log
@@ -681,14 +804,16 @@ dashboard reads this file every 2 seconds. If you do not update it, the
 dashboard shows stale data and the user cannot see progress. Every step
 above has an explicit **Status update** instruction — follow each one.
 Set the step to `🔄 In Progress` **before** invoking the agent, and to
-`✅ Complete` **after** it finishes. Example:
+`✅ Complete` **after** it finishes, with one `Edit` per transition (Run
+Economy rule 3). Example:
 
 ```markdown
 # Pipeline: [Feature Name]
 **Branch**: feature/<slug>
 **Started**: [timestamp]
 **Status**: [Step N — Agent Name]
-**DDD modeler**: [enabled | skipped (user declined)]
+**Mode**: [Light | Full]
+**DDD modeler**: [enabled | skipped (user declined) | skipped (Light mode)]
 
 ## Progress
 | Step | Agent | Status | Verdict | Iterations |
@@ -712,7 +837,7 @@ Set the step to `🔄 In Progress` **before** invoking the agent, and to
 ## Error Handling
 
 - **Agent fails to produce required output**: Retry once. If still fails, halt and report to user.
-- **Bug fix loop exceeds 3 iterations**: Halt. Report the remaining issues to the user for manual decision.
+- **Bug fix loop exceeds 2 iterations**: Halt. Report the remaining issues to the user for manual decision.
 - **Test suite fails after all agent work**: Identify which agent's area failed, route back to that agent.
 - **Merge conflicts**: Use `git merge develop` to rebase before PR creation. If conflicts exist, report to user.
 
@@ -723,7 +848,10 @@ Set the step to `🔄 In Progress` **before** invoking the agent, and to
 **Status update**: Write `pipeline-status.md` — set Step 8 to `🔄 In Progress`.
 
 After the PR is created (or after a pipeline halt), invoke the `reflection`
-skill with access to all `.scratch/<feature-slug>/` artifacts.
+skill with access to the `.scratch/<feature-slug>/` artifacts. The skill picks
+its own depth: a Full run with no rework and no halt gets its short form,
+which reads `pipeline-status.md` and the verdict lines only. A clean Light
+run skips this step.
 
 The reflection skill will:
 
@@ -752,7 +880,7 @@ valuable learning material.
 
 ## Rules
 
-1. **Never skip an agent**, with one exception: the `@ddd-modeler` runs only when the user said yes in Step 0. Every other agent must run and produce its output.
+1. **Never skip an agent**, with two exceptions: the `@ddd-modeler` runs only when the user said yes in Step 0, and Light mode (Step 0) skips the agents it lists. Every other agent must run and produce its output.
 2. **Never merge without all approvals.** The PR checklist must have every agent's section filled.
 3. **User approval gates.** The user must approve the spec before development starts. The user reviews the final PR.
 4. **Transparency.** Write an agent log to `agent-logs/` for every agent you
@@ -762,9 +890,9 @@ valuable learning material.
 5. **Project conventions.** The orchestrator enforces the `task-checklist`
    skill's DOD items, read from `[project.checklist].dod_items` in
    `pipeline.toml` — e.g. changelog, help docs, API docs updates when
-   applicable. If `dod_items` is empty, ask the user what DOD items apply
-   before the final verify step.
-6. **Always reflect.** Every pipeline run ends with the reflection step, success or failure. No run is wasted.
+   applicable. Load the skill once, at Step 6, not at Step 0. If `dod_items`
+   is empty, ask the user what DOD items apply before the final verify step.
+6. **Reflect on every run that teaches something.** Every Full run, and every Light run that halted or needed a fix round, ends with the reflection step, success or failure. A clean Light run has nothing to record.
 7. **Evidence over opinion.** Observations need run IDs. Lessons need 3+ confirming runs. No self-reinforcing loops.
 
 ---
@@ -784,8 +912,8 @@ advancing without proper verification. Every gate is mandatory.**
    (e.g. `spec.md`, `dev-report.md`, `test-report.md`) to confirm it was
    written with real content — not a stub or placeholder.
 
-3. **The pipeline-status.md was updated.** Read it back after writing to
-   confirm the update took effect.
+3. **The pipeline-status.md was updated.** The `Edit` result confirms the
+   write; read the file back only at Step 4 and Step 7 (Run Economy rule 3).
 
 ### Enforcement checklist (verify before each step transition):
 
@@ -818,6 +946,8 @@ Step 5 → 6: automation-report.md exists AND all Playwright tests passing (3 ru
 Step 6 → 7: Full test suite output captured AND all green
              AND (UI change → test-report.md lists screenshots taken from the built,
                  served worktree code, each Read and verified; no UI change → stated)
+Light mode: a step marked `⏭ Skipped (Light mode)` in pipeline-status.md passes
+             its transition; every check above still applies to the steps that ran.
 Step 7 → 7.5: PR URL exists AND issue status set to "In Review"
 Step 7.5 → 8: an independent review was obtained from a fresh session/context,
              OR the user was explicitly told no such mechanism exists here —
@@ -835,15 +965,18 @@ must independently verify the work:
 
 1. **Read the existing implementation** to understand what was done.
 2. **Resume the pipeline from the next incomplete step.**
-3. **Never skip the manual tester or automation tester** — these are the
-   safety net that catches bugs the developer missed. A past run proved
-   this: two happy-path bugs shipped because no tester agent ran.
-4. **Always run reflection** — even retroactively for completed work.
+3. **Never skip the manual tester or automation tester** (Light mode's one
+   reviewer and its missing automation pass are decided up front, in Step 0,
+   never after the fact) — these are the safety net that catches bugs the
+   developer missed. A past run proved this: two happy-path bugs shipped
+   because no tester agent ran.
+4. **Run reflection** when the run halted, needed rework, or was Full —
+   even retroactively for completed work.
 
 ### Hard stops
 
 The orchestrator MUST halt and ask the user if:
 - An agent fails to produce gate artifacts after 2 attempts
-- The bug fix loop exceeds 3 iterations
+- The bug fix loop exceeds 2 iterations
 - Any test suite produces failures that cannot be attributed to a specific agent
 - The PR creation fails (e.g. no remote auth configured)

@@ -2,7 +2,7 @@
 name: automation-tester
 description: Automation testing engineer that builds Playwright E2E tests from user stories and manual tester scenarios. Runs tests on headless browser and verifies results. Use after manual testing is complete to create a permanent regression suite.
 tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
-model: sonnet
+model: haiku
 ---
 
 # Automation Tester Agent
@@ -183,11 +183,12 @@ Each test:
 ### 5. Run Headless
 
 ```bash
-# Run all tests headless
-npx playwright test --reporter=list
+# Run the feature's specs headless, quiet output; flakiness check is --repeat-each
+npx playwright test specs/[feature-name]/ --reporter=dot > .scratch/<feature-slug>/logs/e2e.txt 2>&1; echo "exit=$?"
+tail -n 20 .scratch/<feature-slug>/logs/e2e.txt
 
-# Run specific feature
-npx playwright test specs/[feature-name]/
+# Same specs three times in one run (Step 6 of this agent)
+npx playwright test specs/[feature-name]/ --reporter=dot --repeat-each=3
 
 # Run with trace on failure (for debugging)
 npx playwright test --trace on-first-retry
@@ -197,7 +198,7 @@ npx playwright test --trace on-first-retry
 
 After execution:
 1. All tests must pass. If any fail, debug and fix the test (not the application — that's the developer's job).
-2. Check for flakiness — run 3x and verify consistent results.
+2. Check for flakiness — run each spec 3x (`--repeat-each=3`, one command, not three) and verify consistent results.
 3. Generate a report.
 
 ---

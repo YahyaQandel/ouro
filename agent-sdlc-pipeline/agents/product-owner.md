@@ -47,7 +47,7 @@ request a revision rather than forcing a mismatched option into the spec.
 
 When the user describes a feature:
 
-1. **Explore the codebase** to understand what exists — routes, models, templates, API endpoints, database schema. Use `Glob`, `Grep`, and `Read` to build context.
+1. **Explore the codebase, narrowly,** to understand what exists — routes, models, templates, API endpoints, database schema. Start from the files the ticket names and from `context-digest.md` when you are given one; use `Glob`, `Grep`, and `Read` only for what those leave open. A spec needs the behaviour, not a survey of the repository.
 2. **Identify affected domains** — which modules, screens, and API endpoints are touched.
 3. **Assess ROI** using this framework:
    - **Reach**: How many users/sessions per quarter?

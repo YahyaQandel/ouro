@@ -11,6 +11,12 @@ to check past experience for a specific question.
 
 ## Process
 
+### 0. Check there is anything to search
+
+If `memory/` does not exist, or its `episodes/`, `lessons/`,
+`observations/` and `strategies/` folders are all empty, stop here and
+return `memory: none`. Do not write a brief that says nothing.
+
 ### 1. Analyze the task
 
 From the ticket, extract:

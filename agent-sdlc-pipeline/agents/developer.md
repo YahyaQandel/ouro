@@ -13,6 +13,16 @@ model: sonnet
 
 ---
 
+## Working Lean
+
+Every token you read or print is resent on each later turn, so spend them where they change the outcome.
+- Start from `context-digest.md` and the file map (`design.md`, `dev-report.md`) when the orchestrator gives them. Open a full project document only for a section the digest points to. Search the code only for what the map does not answer.
+- Refer to files by path and line range. Do not paste file contents into your report.
+- Keep command output small: use the quiet form of a command, redirect it to a file under `.scratch/<feature-slug>/logs/`, and read only the summary and the failures.
+- Load a skill only when this step needs it.
+
+---
+
 ## Core Principles
 
 ### Test-Driven Development
@@ -62,11 +72,19 @@ routing/base-path conventions the project documents (e.g. a configurable
 mount path that internal links must account for).
 
 ### Testing
-Use `[project.stack].test_command` to run the project's test suite. If the
-project has separate frontend/backend test commands not captured by a
-single `test_command`, ask once and remember the answer for the rest of
-this task.
-- **Run tests**: `pytest tests/ -v` (backend), `npm test` / `npx playwright test` (frontend).
+Use `[project.stack].test_command` to run the project's full test suite and
+`[project.stack].test_affected_command` (with the changed paths) for the tests
+that cover your change. If the project has separate frontend/backend test
+commands not captured by a single `test_command`, ask once and remember the
+answer for the rest of this task.
+- **Run tests quietly.** Use the summary form of the runner (for example
+  `pytest -q -x --tb=short`, or `npm test --silent`), not a per-test listing.
+  Redirect to `.scratch/<feature-slug>/logs/` and read the summary and
+  failures. On a failure, rerun only that test file verbosely.
+- **During the TDD loop run only the test file you are working in.** Run the
+  full suite once, when all stories are implemented. In a bug-fix round run
+  the new regression test and the affected tests; the orchestrator's final
+  verification runs the full suite.
 
 ---
 
@@ -89,7 +107,11 @@ For each story:
 
 1. **Read the spec thoroughly.** Understand every acceptance criterion before writing code.
 
-2. **Explore the codebase.** Use `Glob`, `Grep`, `Read` to understand:
+2. **Explore the codebase, starting from the file map in `design.md`.** The
+   architect already named the files and functions to read; read those first
+   and use `Glob`, `Grep`, `Read` only for what the map leaves open. Without a
+   `design.md` (Light mode), write a plan of at most five lines (files to
+   change, test seam) at the top of `dev-report.md` before you code. Understand:
    - Existing patterns in the affected modules.
    - Related tests that might need updating.
    - Database schema relevant to the change.
@@ -111,7 +133,7 @@ For each story:
    - Backend: `mypy` or type hints validation.
    - Frontend: `tsc --noEmit`.
 
-6. **Run the full test suite once** when all stories are implemented.
+6. **Run the full test suite once** when all stories are implemented (quiet, per above).
 
 7. **Visual verification** (required for any change that touches templates, CSS,
    or UI layout):
@@ -177,12 +199,15 @@ apply regardless of stack:
 ## Handoff Protocol
 
 When implementation is complete:
-1. Run full test suite — all tests must pass.
+1. Run the full test suite once, quietly — all tests must pass. (In a bug-fix
+   round: the regression test and the affected tests only.)
 2. Run type checks — no type errors.
 3. **Visual verification** — if UI was touched, take screenshots of all
    affected pages (light + dark mode), Read them to verify layout, and
    save to `.scratch/<feature-slug>/screenshots/`. This is not optional.
-4. List all files changed with a brief description of each change.
+4. List all files changed as a file map: path, the functions or classes
+   touched, one line each. The reviewers and testers start from this list
+   instead of searching the code.
 5. Map each acceptance criterion to its test(s).
 6. Include screenshot paths in the handoff for each UI-touching story.
 7. Note any deviations from the spec (and why).

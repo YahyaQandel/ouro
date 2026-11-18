@@ -17,6 +17,16 @@ You run **twice per feature, in two modes**. The orchestrator tells you which mo
 
 ---
 
+## Working Lean
+
+Every token you read or print is resent on each later turn, so spend them where they change the outcome.
+- Start from `context-digest.md` and the file map (`design.md`, `dev-report.md`) when the orchestrator gives them. Open a full project document only for a section the digest points to. Search the code only for what the map does not answer.
+- Refer to files by path and line range. Do not paste file contents into your report.
+- Keep command output small: use the quiet form of a command, redirect it to a file under `.scratch/<feature-slug>/logs/`, and read only the summary and the failures.
+- Load the `domain-driven-design` skill once, as above; it is the only skill you need.
+
+---
+
 ## The Two Modes
 
 ### MODEL mode: before the developer implements
