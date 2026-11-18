@@ -1,8 +1,59 @@
 # agent-sdlc-pipeline
 
-A multi-agent SDLC pipeline for Claude Code: ticket -> spec -> code ->
-review -> test -> PR, plus a live read-only dashboard (`agent-pipeline/`)
-showing what each agent is doing in real time.
+**Ship tickets, not prompts.** Hand Claude Code a ticket ID and get back a reviewed, tested pull request. Eight specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
+
+- **Ticket to PR, hands-off.** One command drives the full flow, with a bug-fix loop between testers and developer.
+- **Quality gates built in.** Architecture design before code, conformance review after, manual and Playwright tests, an independent PR review.
+- **Fits your stack.** One `pipeline.toml` per project: ticket system, stack, design system, Definition of Done. No project facts baked in.
+- **See it live.** A read-only dashboard shows which agent is doing what, in real time.
+
+## How it works
+
+```mermaid
+flowchart LR
+    T([Ticket]) --> PO[Product Owner<br/>spec + UX]
+    PO --> AR[Architect<br/>design gate]
+    AR -.optional.-> DDD[DDD Modeler<br/>domain model]
+    AR --> DEV[Developer<br/>TDD]
+    DDD -.-> DEV
+    DEV --> REV{{Parallel review}}
+    REV --> ARC[Architect<br/>conformance]
+    REV --> MT[Manual Tester]
+    REV -.-> DA[DDD alignment]
+    ARC --> FIX{Bugs?}
+    MT --> FIX
+    DA -.-> FIX
+    FIX -- yes --> DEV
+    FIX -- no --> AT[Automation Tester<br/>Playwright]
+    AT --> PR([Pull Request<br/>+ independent review])
+```
+
+```mermaid
+sequenceDiagram
+    actor U as You
+    participant O as Orchestrator
+    participant PO as Product Owner
+    participant A as Architect
+    participant D as Developer
+    participant T as Testers
+    U->>O: @orchestrator PT-123
+    O->>PO: draft brief, spec
+    PO-->>O: approved spec
+    O->>A: design
+    A-->>O: design.md
+    O->>D: implement (TDD)
+    D-->>O: code + tests
+    par review
+        O->>A: conformance check
+    and
+        O->>T: manual tests
+    end
+    T-->>O: bugs
+    O->>D: fix
+    O->>T: Playwright regression suite
+    T-->>O: all green
+    O->>U: pull request, reviewed
+```
 
 ## Install
 
