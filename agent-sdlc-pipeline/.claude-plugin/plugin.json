@@ -1,5 +1,5 @@
 {
   "name": "agent-sdlc-pipeline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Multi-agent SDLC pipeline (ticket -> spec -> code -> review -> test -> PR) with a live dashboard, configured per project via pipeline.toml"
 }
