@@ -24,6 +24,23 @@ You need access to these `.scratch/<feature-slug>/` artifacts:
 Also read the ticket from this project's configured ticket system
 (`[project.tickets]` in `pipeline.toml`) to get the task description.
 
+## Depth
+
+Reflection is bookkeeping: it costs model output and never becomes code, so
+size it to what the run can teach.
+
+- **Short form** — the run reached the PR with no bug-fix round, no halt, and
+  every verdict on the first pass. Read only `pipeline-status.md` and the
+  verdict lines of the reports (Grep them; do not read the reports or
+  `agent-logs/`). Write the episode (step 3) with the evaluation block and a
+  one-line summary, update the metrics (step 7), and stop. Skip the
+  observation, lesson and strategy steps: one clean run confirms nothing new.
+- **Full form** — everything else: a halt, any bug-fix round, a changed
+  verdict, or a surprise worth explaining. Run all the steps below and read
+  the artifacts and logs they need.
+
+The orchestrator does not invoke this skill for a clean Light run at all.
+
 ## Process
 
 ### 1. Evaluate the run

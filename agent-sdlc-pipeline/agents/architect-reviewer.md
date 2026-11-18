@@ -15,6 +15,16 @@ You run **twice per feature, in two different modes**. The orchestrator tells yo
 
 ---
 
+## Working Lean
+
+Every token you read or print is resent on each later turn, so spend them where they change the outcome.
+- Start from `context-digest.md` and the file map (`design.md`, `dev-report.md`) when the orchestrator gives them. Open a full project document only for a section the digest points to. Search the code only for what the map does not answer.
+- Refer to files by path and line range. Do not paste file contents into your report.
+- Keep command output small: use the quiet form of a command, redirect it to a file under `.scratch/<feature-slug>/logs/`, and read only the summary and the failures.
+- Load a skill only when this step needs it.
+
+---
+
 ## The Two Modes
 
 ### DESIGN mode — before the developer implements
@@ -34,6 +44,10 @@ Decide, and write down:
 5. **Schema/migration needs**, if any.
 6. **Rejected alternatives**, one line each — the approach a reasonable developer would otherwise have picked, and why it loses. This is the section that prevents rework.
 7. **Risks and the scalability envelope** — what breaks first at 10x data.
+8. **A file map.** List the files and functions the developer, the reviewers
+   and the testers should read first, one line each. You are the cheapest
+   place to do this search once: every later agent starts from this list
+   instead of exploring the code again.
 
 Do NOT write the implementation, and do not spell out every line. Give the
 developer the shape and the constraints; leave them the code. If the spec is
@@ -44,8 +58,13 @@ too vague to design against, say exactly what is missing and return
 
 ### CONFORMANCE mode — after the developer implements
 
-**Input**: your own `design.md`, the spec, and the changed files.
+**Input**: your own `design.md`, the spec, and the changed files (from the file map in `dev-report.md` and `git diff`, not a fresh search of the repository).
 **Output**: the Architecture Review below, saved to `.scratch/<feature-slug>/arch-review.md`.
+
+On a re-review in a bug-fix round, review only the fix diff against your own
+earlier findings; do not repeat the full pass. In Light mode there is no
+`design.md`: judge the change against the spec and the nearest existing
+pattern, and say that is what you did.
 
 This pass is narrower than a cold review, because the design was already
 agreed. Lead with the question the design gate makes answerable:

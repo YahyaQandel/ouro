@@ -42,8 +42,23 @@ auth_header = "Bearer"
 [project.stack]
 backend = ""         # e.g. "FastAPI + Jinja2 + htmx"
 frontend = ""        # e.g. "React/TypeScript (Vite, TanStack Router, React Query)"
-test_command = ""    # e.g. "pytest tests/ -v"
+test_command = ""    # full suite, in its quiet form, e.g. "pytest tests/ -q --tb=short"
+test_affected_command = ""  # tests covering changed paths, {paths} is replaced, e.g. "pytest -q -x --tb=short {paths}"
 run_command = ""     # e.g. "make serve"
+
+# Model each agent is dispatched with. Blank = that agent's own default
+# (automation-tester: haiku, every other agent: sonnet). Values: "haiku",
+# "sonnet", "opus". Spend on judgment (architect, developer), save on
+# mechanical work (memory retrieval, test running).
+[project.models]
+product_owner = ""
+uxdesigner = ""
+architect = ""
+ddd_modeler = ""
+developer = ""
+manual_tester = ""
+automation_tester = ""
+memory_retrieval = "haiku"
 
 # A design-system project (e.g. Claude Design) the @uxdesigner agent composes
 # screens against. No generic default exists — leave blank and it will ask.
