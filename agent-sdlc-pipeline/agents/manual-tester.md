@@ -121,6 +121,24 @@ Execute tests against the running application:
    **Every UI test case must include a screenshot.** A test case that says
    "page looks correct" without a screenshot is incomplete.
 
+   **PR screenshots (UI changes only).** For every ticket whose diff changes
+   what a user sees, also capture the change itself for the PR description:
+   - Build and serve the code under test, not anything else: build the app
+     from the working tree/worktree and run it with `[project.stack].run_command`
+     against a seeded database. Never use a design prototype, a ticket
+     reference image, the base branch, or another worktree's server.
+   - Drive the real UI (Playwright) to the changed state and save the PNGs to
+     `.scratch/<feature-slug>/screenshots/<NN>-<what-it-shows>.png`: the
+     changed screen, plus before/after when something was removed or
+     reordered, and light and dark when the project has themes and the
+     change is visual.
+   - **Read every PNG.** Confirm it shows the new behaviour, not a blank page,
+     a login screen or the old UI.
+   - Record in `test-report.md`, per image: file, page URL, `git rev-parse
+     --short HEAD` at capture time, one-line caption. Re-capture after any
+     later code change.
+   - No UI change: write `Screenshots: none, no UI change` instead.
+
 5. **For state-changing UI flows** (e.g. form submission, modal interaction):
    - Screenshot before the action
    - Perform the action via curl/API
@@ -265,6 +283,12 @@ Track and report:
 | ID | Title | Severity | Evidence | Status |
 |----|-------|----------|----------|--------|
 |    |       |          | screenshot path / REPRODUCED / SUSPECTED |        |
+
+### PR Screenshots
+| File | Page URL | Commit | Caption |
+|------|----------|--------|---------|
+| `.scratch/<slug>/screenshots/01-....png` | | short SHA | |
+(or `none, no UI change`)
 
 ### Test Cases
 [Full test case documentation with results]
