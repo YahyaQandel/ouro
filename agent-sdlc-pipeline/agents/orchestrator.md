@@ -472,6 +472,15 @@ Create the PR with the full agent checklist. The title carries the issue ID
 or AI-tool attribution — see **Commit Conventions** above, which applies to
 PR descriptions too:
 
+**Screenshots (UI changes only).** The `## Screenshots` section comes from
+`test-report.md` — the manual tester's PNGs in `.scratch/<feature-slug>/screenshots/`,
+captured from the worktree's own built and served code. Do not take them from
+the design prototype, a ticket reference image or another branch. If the diff
+changes what a user sees and `test-report.md` lists no screenshots, send it
+back to the manual tester before creating the PR. Images cannot be uploaded to
+GHE through the API: put a `<!-- attach: NN-name.png -->` placeholder with the
+caption under each, and tell the user which files to attach in the PR editor.
+
 ```bash
 gh pr create --title "<ISSUE-ID>: <title>" --body "$(cat <<'EOF'
 ## Summary
@@ -479,6 +488,9 @@ gh pr create --title "<ISSUE-ID>: <title>" --body "$(cat <<'EOF'
 
 ## Changes
 <File-level summary from developer report>
+
+## Screenshots
+<UI change: one image per manual-tester screenshot, each with caption, page URL and commit SHA from test-report.md. No UI change: "No UI change.">
 
 ## Design & Acceptance Criteria
 - [x] Implementation matches `design.md` — no undocumented deviations
@@ -597,6 +609,7 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 ├── ddd-review.md               # DDD modeler output (ALIGNMENT mode; optional)
 ├── test-report.md              # Manual tester output
 ├── automation-report.md        # Automation tester output
+├── screenshots/                # UI-change PNGs for the PR description (manual tester)
 ├── agent-logs/                 # Full logs from each agent run
 │   ├── 01a-product-owner-brief.md
 │   ├── 01b-uxdesigner.md
@@ -803,6 +816,8 @@ Step 4 → 5: arch-review.md exists with verdict AND test-report.md exists with 
 Step 5 → 6: automation-report.md exists AND all Playwright tests passing (3 runs)
              AND agent-logs/05-automation-tester.md exists
 Step 6 → 7: Full test suite output captured AND all green
+             AND (UI change → test-report.md lists screenshots taken from the built,
+                 served worktree code, each Read and verified; no UI change → stated)
 Step 7 → 7.5: PR URL exists AND issue status set to "In Review"
 Step 7.5 → 8: an independent review was obtained from a fresh session/context,
              OR the user was explicitly told no such mechanism exists here —
