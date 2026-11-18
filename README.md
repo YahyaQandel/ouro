@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="agent-sdlc-pipeline/assets/logo/lockup-horizontal.svg">
+    <img alt="agent-sdlc-pipeline" src="agent-sdlc-pipeline/assets/logo/lockup-horizontal-on-light.svg" width="400">
+  </picture>
+</p>
+
 # agent-sdlc-pipeline
 
 **Ship tickets, not prompts.** Hand Claude Code a ticket ID and get back a reviewed, tested pull request. Eight specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
