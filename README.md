@@ -1,6 +1,59 @@
-# yahya-personal-plugins
+# agent-sdlc-pipeline
 
-A personal Claude Code plugin marketplace.
+**Ship tickets, not prompts.** Hand Claude Code a ticket ID and get back a reviewed, tested pull request. Eight specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
+
+- **Ticket to PR, hands-off.** One command drives the full flow, with a bug-fix loop between testers and developer.
+- **Quality gates built in.** Architecture design before code, conformance review after, manual and Playwright tests, an independent PR review.
+- **Fits your stack.** One `pipeline.toml` per project: ticket system, stack, design system, Definition of Done. No project facts baked in.
+- **See it live.** A read-only dashboard shows which agent is doing what, in real time.
+
+## How it works
+
+```mermaid
+flowchart LR
+    T([Ticket]) --> PO[Product Owner<br/>spec + UX]
+    PO --> AR[Architect<br/>design gate]
+    AR -.optional.-> DDD[DDD Modeler<br/>domain model]
+    AR --> DEV[Developer<br/>TDD]
+    DDD -.-> DEV
+    DEV --> REV{{Parallel review}}
+    REV --> ARC[Architect<br/>conformance]
+    REV --> MT[Manual Tester]
+    REV -.-> DA[DDD alignment]
+    ARC --> FIX{Bugs?}
+    MT --> FIX
+    DA -.-> FIX
+    FIX -- yes --> DEV
+    FIX -- no --> AT[Automation Tester<br/>Playwright]
+    AT --> PR([Pull Request<br/>+ independent review])
+```
+
+```mermaid
+sequenceDiagram
+    actor U as You
+    participant O as Orchestrator
+    participant PO as Product Owner
+    participant A as Architect
+    participant D as Developer
+    participant T as Testers
+    U->>O: @orchestrator PT-123
+    O->>PO: draft brief, spec
+    PO-->>O: approved spec
+    O->>A: design
+    A-->>O: design.md
+    O->>D: implement (TDD)
+    D-->>O: code + tests
+    par review
+        O->>A: conformance check
+    and
+        O->>T: manual tests
+    end
+    T-->>O: bugs
+    O->>D: fix
+    O->>T: Playwright regression suite
+    T-->>O: all green
+    O->>U: pull request, reviewed
+```
 
 ## Install
 
@@ -9,14 +62,62 @@ claude plugin marketplace add ~/code/claude-plugins
 claude plugin install agent-sdlc-pipeline
 ```
 
-## Plugins
+## Per-project setup
 
-### agent-sdlc-pipeline
+Every project using this plugin needs its own `pipeline.toml` at its root.
+Copy the template and fill in your values:
 
-Multi-agent SDLC pipeline — ticket → spec → code → review → test → PR — with a live read-only dashboard (`agent-pipeline/`) showing what each agent is doing in real time.
+```bash
+cp <plugin-dir>/pipeline.example.toml <your-project>/pipeline.toml
+$EDITOR <your-project>/pipeline.toml
+```
 
-Seven agents (`orchestrator`, `product-owner`, `uxdesigner`, `developer`, `architect-reviewer`, `manual-tester`, `automation-tester`) take a feature from a ticket through to an opened PR, enforcing gates at every handoff: a spec the user approves, a design the architect signs off on before code is written, acceptance-criteria-to-test traceability the architect independently verifies (not taken on the developer's word), and an independent review of the PR from a fresh session once it's open.
+At minimum, fill in:
+- `[project]` — name and `task_pattern` (your ticket ID regex, e.g. `"PT-\\d+"`)
+- `[project.tickets]` — your ticket system's API base and token file
+- `[project.stack]` — your backend/frontend stack and test/run commands
+- `[project.design]` — a design-system project URL, if you use `@uxdesigner`
+- `[project.checklist]` — your Definition-of-Done checklist items
 
-Fully generic — no project names, paths, or stack assumptions baked in. Every project using it gets its own `pipeline.toml` (copy `agent-sdlc-pipeline/pipeline.example.toml`) for its ticket system, stack, design-system project, and Definition of Done, plus its own `CLAUDE.md` for anything that's project policy rather than pipeline mechanism — branch/worktree conventions, commit rules, or local variations on the gates above.
+Any section left blank means the relevant agent asks you for that
+information the first time it needs it, rather than guessing or assuming
+a specific project's values.
 
-See [`agent-sdlc-pipeline/README.md`](agent-sdlc-pipeline/README.md) for full setup and usage, and [`agent-sdlc-pipeline/agent-pipeline/README.md`](agent-sdlc-pipeline/agent-pipeline/README.md) for the dashboard/CLI toolkit.
+## Use
+
+```
+@orchestrator <feature description or ticket ID>
+```
+
+or drive it step by step with `@product-owner`, `@developer`, etc.
+
+`pipeline web` starts the live dashboard (see `agent-sdlc-pipeline/agent-pipeline/README.md`
+for the full toolkit CLI).
+
+## What's generic vs. what you fill in
+
+- `agent-sdlc-pipeline/agent-pipeline/` (the dashboard/CLI toolkit) and most skills
+  (`grilling`, `code-review`, `diagnosing-bugs`, `tdd`, `domain-driven-design`, `to-spec`,
+  `to-tickets`, `memory-retrieval`, `handoff`, `reflection`) are fully
+  generic — no project-specific facts baked in.
+- `project-conventions`, `run-project`, and `task-checklist` are
+  checklists of **question categories** (what to check, what traps are
+  common), not a specific project's answers — they point you at
+  `pipeline.toml` and your own CLAUDE.md for the real values, and are
+  worth filling in with your own project's hard-won lessons over time the
+  same way the project this plugin was extracted from did.
+- The 8 agents (`orchestrator`, `product-owner`, `developer`,
+  `architect-reviewer`, `manual-tester`, `automation-tester`,
+  `uxdesigner`, `ddd-modeler`) read `[project.tickets]`, `[project.stack]`,
+  `[project.design]`, and `[project.checklist]` from `pipeline.toml` for
+  anything project-specific, and ask you directly the first time they
+  need a fact that isn't configured.
+
+## Optional: the DDD modeler
+
+`ddd-modeler` is the one agent that does not always run. At the start of every ticket the orchestrator asks whether to include it, and it never reuses an earlier answer. When you say yes, it runs twice, using the `domain-driven-design` skill:
+
+- **Model**, after the architect's design is approved and before the developer starts. It writes `domain-model.md`: the ubiquitous language, bounded contexts, aggregates and invariants, domain behavior, events and repositories. The developer builds against it next to `design.md` and reports any deviation.
+- **Alignment**, in parallel with the architect's conformance review and the manual tester. It checks the code against the model, scores it with the skill's Quick Diagnostic, and writes `ddd-review.md`. Requested changes go through the normal bug-fix loop.
+
+When you say no, steps 2b and 4c are marked skipped and the rest of the pipeline is unchanged. Calling `@ddd-modeler` directly counts as opting in.
