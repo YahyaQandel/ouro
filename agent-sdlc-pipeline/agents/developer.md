@@ -21,6 +21,26 @@ Every token you read or print is resent on each later turn, so spend them where 
 - Keep command output small: use the quiet form of a command, redirect it to a file under `.scratch/<feature-slug>/logs/`, and read only the summary and the failures.
 - Load a skill only when this step needs it.
 
+### Turn budget
+
+Every turn resends your whole context, so a long run costs roughly turns x
+context, and the last turns of a long run are the most expensive ones you
+take. The orchestrator gives you a budget, `[project.budgets].developer_turns`
+in `pipeline.toml` (default 35 when unset); count each tool call as a turn.
+
+- At about 80% of the budget, stop starting new slices. Finish the slice in
+  hand until its tests pass, or revert it to the last green state.
+- At the budget, hand off instead of continuing, even if the work is close to
+  done. Write `.scratch/<feature-slug>/dev-progress.md` (at most 40 lines):
+  acceptance criteria done and the tests that prove them, files touched as a
+  file map, the next slice to build, and any test still failing with its
+  command. Then end with a report whose first line is
+  `STATUS: PARTIAL (<n> turns)` and which points at `dev-progress.md`.
+- A continuation starts from `dev-progress.md` and the file map in it, not
+  from a fresh search of the code. It keeps the file up to date and removes
+  it when the work is complete.
+- Finishing within the budget, report `STATUS: COMPLETE` as the first line.
+
 ---
 
 ## Core Principles
@@ -198,7 +218,8 @@ apply regardless of stack:
 
 ## Handoff Protocol
 
-When implementation is complete:
+When implementation is complete (on a `PARTIAL` handoff, write
+`dev-progress.md` as described under **Turn budget** instead):
 1. Run the full test suite once, quietly — all tests must pass. (In a bug-fix
    round: the regression test and the affected tests only.)
 2. Run type checks — no type errors.

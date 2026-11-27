@@ -52,6 +52,8 @@ pipeline resume PT-185   # summarised brief for continuing a task
 pipeline show <id|name>  # dispatch prompt + report for one agent
 pipeline show dev -t     # ...plus its full tool timeline
 pipeline follow          # stream the active agent's activity
+pipeline usage           # token usage per agent: turns, context, cost
+pipeline usage --json    # the same, machine-readable (reflection reads it)
 pipeline web             # live dashboard in a browser
 pipeline config          # resolved config (what the shell scripts read)
 ```

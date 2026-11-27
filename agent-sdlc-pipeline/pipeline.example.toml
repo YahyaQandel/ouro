@@ -60,6 +60,14 @@ manual_tester = ""
 automation_tester = ""
 memory_retrieval = "haiku"
 
+# Turn budget for long agents. Each turn resends the agent's whole context,
+# so one long developer run costs more than several short ones. At the budget
+# the developer writes dev-progress.md and hands off; the orchestrator
+# continues in a fresh agent, at most `developer_continuations` times.
+[project.budgets]
+developer_turns = 35
+developer_continuations = 4
+
 # A design-system project (e.g. Claude Design) the @uxdesigner agent composes
 # screens against. No generic default exists — leave blank and it will ask.
 [project.design]

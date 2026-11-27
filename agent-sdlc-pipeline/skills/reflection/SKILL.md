@@ -128,6 +128,18 @@ strategy_update:
   outcome: "success"
   score: 0.88
 
+usage:                       # from `pipeline --task <KEY> usage --json` -> totals
+  plugin_version: "0.4.0"    # .claude-plugin/plugin.json of the plugin that ran
+  agents: 6
+  turns: 140
+  total_tokens: 11800000
+  cost_units: 2300000
+  avg_context: 82000
+  most_expensive: {role: "developer", turns: 34, cost_units: 610000}
+  developer_parts: 2         # developer agents in Step 3, continuations included
+  lines_changed: 1436        # insertions from `git diff --shortstat <base>...HEAD`
+  cost_units_per_line: 1600
+
 timestamp: "2026-08-31T12:00:00Z"
 ```
 
@@ -199,12 +211,20 @@ If a strategy from `memory/strategies/` was used, update its file:
 - Update `last_used` timestamp
 - Append the episode to `episodes` list
 
+The `usage` block is how a change to this plugin is judged: compare
+`cost_units_per_line` and `avg_context` across episodes, and name the plugin
+version so a before/after split is possible. Take the figures from the
+command, never estimate them. If `pipeline` is not on `PATH`, run it from the
+plugin's `agent-pipeline/bin/pipeline`; if it cannot run, write
+`usage: null` with the reason as a comment.
+
 ### 7. Update metrics
 
 Update `memory/metrics.yaml`:
 
 - Increment `total_runs` and `successful_runs` or `failed_runs`
-- Recalculate rolling averages from the last 10 episodes
+- Recalculate rolling averages from the last 10 episodes, including
+  `cost_units_per_line` from the episodes' `usage` blocks
 - If 10+ runs exist, compute a new history window entry
 
 ## Rules

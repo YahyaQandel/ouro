@@ -104,7 +104,7 @@ for the full toolkit CLI).
 ## Keeping runs cheap
 
 Most of a run's cost is context resent to many agents, not code. The plugin
-cuts it by default; four levers are yours:
+cuts it by default; five levers are yours:
 
 - **Light mode.** For a small fix the orchestrator offers Light: ticket,
   developer, one reviewer, PR. Full runs the whole flow above.
@@ -116,11 +116,20 @@ cuts it by default; four levers are yours:
 - **Tool schemas.** Every agent declares an explicit `tools:` list, so MCP
   servers your project connects do not load into subagents. Disable the ones
   the project does not use in its own settings.
+- **Turn budget.** `[project.budgets]` caps a developer agent's turns
+  (default 35). At the cap it writes `dev-progress.md` and the orchestrator
+  continues in a fresh agent: each turn resends everything before it, so
+  several short agents cost less than one long one.
 
 Agents share a file map (from the architect's design and the developer's
 report) and a one-page context digest, so each starts from the files that
 matter instead of searching. A bug-fix round reruns only the reviewer that
 failed, at most twice.
+
+`pipeline usage` shows what a run cost, per agent: turns, context per turn,
+tool output read, and total and cost-weighted tokens. The reflection step
+records the totals and the lines changed in each episode, so you can compare
+runs, and plugin versions, by cost per line changed.
 
 ## What's generic vs. what you fill in
 

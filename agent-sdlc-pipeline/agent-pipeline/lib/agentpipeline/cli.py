@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 
 from . import (config, locate, resume as resume_mod, runs as runs_mod,
-               tasks as tasks_mod, transcripts, web)
+               tasks as tasks_mod, transcripts, usage as usage_mod, web)
 
 DIM, BOLD, CYAN, YELLOW, GREEN, RESET = (
     "\033[2m", "\033[1m", "\033[36m", "\033[33m", "\033[32m", "\033[0m",
@@ -130,6 +131,29 @@ def cmd_resume(cfg, args):
         print(text)
 
 
+def cmd_usage(cfg, args):
+    agents, t = _agents(cfg, args)
+    rows = usage_mod.of_agents(agents)
+    tot = usage_mod.totals(rows)
+    if args.json:
+        print(json.dumps({"task": t.key if t else None,
+                          "agents": [r.to_dict() for r in rows], "totals": tot}))
+        return
+    print((f"{BOLD}{CYAN}{t.key}{RESET} {DIM}· {t.label}{RESET}" if t
+           else f"{BOLD}{CYAN}{cfg.name}{RESET}") + "\n")
+    print(BOLD + f"{'ID':<9}{'AGENT':<28}{'TURNS':>6}{'FIRST':>8}{'AVG CTX':>9}"
+                 f"{'PEAK':>9}{'TOOL OUT':>10}{'OUTPUT':>9}{'TOTAL':>13}{'COST U':>12}" + RESET)
+    for r in rows:
+        print(f"{r.id[:8]:<9}{r.role[:27]:<28}{r.turns:>6}{r.first_context:>8,}"
+              f"{r.avg_context:>9,}{r.peak_context:>9,}{r.tool_output:>10,}"
+              f"{r.output:>9,}{r.total:>13,}{r.cost_units:>12,}")
+    print(BOLD + f"{'TOTAL':<9}{str(tot['agents']) + ' agents':<28}{tot['turns']:>6}{'':>8}"
+                 f"{tot['avg_context']:>9,}{'':>9}{tot['tool_output']:>10,}"
+                 f"{tot['output']:>9,}{tot['total']:>13,}{tot['cost_units']:>12,}" + RESET)
+    print(f"\n{DIM}Cost units weigh cache reads 0.1x, cache writes 1.25x, output 5x "
+          f"(relative to input). They compare runs; they are not a price.{RESET}")
+
+
 def cmd_config(cfg, args):
     """Resolved config values, so shell scripts share one source of truth."""
     if args.get:
@@ -168,6 +192,9 @@ def main(argv=None):
     rs.add_argument("--write", action="store_true",
                     help="save to <run>/resume-brief.md instead of printing")
 
+    us = sub.add_parser("usage", help="token usage per agent, from the transcripts")
+    us.add_argument("--json", action="store_true", help="machine-readable, for the reflection episode")
+
     c = sub.add_parser("config", help="show resolved config (used by the shell scripts)")
     c.add_argument("--get", metavar="KEY", help="print one value")
 
@@ -180,7 +207,7 @@ def main(argv=None):
 
     handlers = {"agents": cmd_agents, "show": cmd_show, "follow": cmd_follow,
                 "runs": cmd_runs, "web": cmd_web, "config": cmd_config,
-                "tasks": cmd_tasks, "resume": cmd_resume}
+                "tasks": cmd_tasks, "resume": cmd_resume, "usage": cmd_usage}
     try:
         handlers.get(args.cmd or "agents", cmd_agents)(cfg, args)
     except KeyboardInterrupt:

@@ -152,6 +152,11 @@ only where a gate depends on them.
     tool, including all connected MCP servers' schemas, in every turn. Never
     add or leave one out. You reach the ticket system through `curl` as
     configured in `[project.tickets]`, not through an MCP server.
+11. **Budget long agents.** A developer gets a turn budget
+    (`[project.budgets].developer_turns`, default 35) and hands off with
+    `STATUS: PARTIAL` and `dev-progress.md` when it reaches it. You continue
+    the work in a fresh agent (Step 3). Several short agents cost less than
+    one long one, because each turn resends everything before it.
 
 ---
 
@@ -434,7 +439,24 @@ start from the file map in `design.md` and to report test output quietly
 
 If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the developer uses its names, boundaries and aggregate rules, and reports every deviation from it with a reason. Add to the Gate below: **Deviations from `domain-model.md` listed with justification (or an explicit "none")**.
 
-**Gate**: Developer must deliver:
+Give it its turn budget in the dispatch: `developer_turns` from
+`[project.budgets]` in `pipeline.toml`, 35 when unset (Run Economy rule 11).
+
+**Continuation**: when the report's first line is `STATUS: PARTIAL`, the
+step is not complete and the gate below is not checked yet. Invoke a fresh
+`@developer` with the spec digest, `design.md`, `context-digest.md` and
+`.scratch/<feature-slug>/dev-progress.md`, told to continue from
+`dev-progress.md`, with the same turn budget. Do not paste the previous
+report into the prompt. The first part keeps `agent-logs/03-developer.md`; log each continuation as `agent-logs/03-developer-part<n>.md` (n from 2).
+A continuation is part of Step 3, not a bug-fix iteration, and does not count
+against the cap in Step 4.5. Allow at most
+`[project.budgets].developer_continuations` continuations (default 4); if the
+work is still `PARTIAL` after the last one, halt and report to the user with
+`dev-progress.md`, since the ticket is probably larger than one pipeline run
+should carry. The same budget and continuation rule apply to the developer in
+a bug-fix round.
+
+**Gate** (on `STATUS: COMPLETE`): Developer must deliver:
 - [ ] All acceptance criteria implemented
 - [ ] Tests written (TDD — test first, then implementation)
 - [ ] All tests passing
@@ -726,6 +748,7 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 ├── spec.md                     # PO output (final, with chosen design)
 ├── design.md                   # Architect output (DESIGN mode, pre-dev)
 ├── dev-report.md               # Developer output
+├── dev-progress.md             # Developer's state at a PARTIAL handoff (removed when complete)
 ├── domain-model.md             # DDD modeler output (MODEL mode, pre-dev; optional)
 ├── arch-review.md              # Architect output (CONFORMANCE mode, post-dev)
 ├── ddd-review.md               # DDD modeler output (ALIGNMENT mode; optional)
@@ -837,6 +860,7 @@ Economy rule 3). Example:
 ## Error Handling
 
 - **Agent fails to produce required output**: Retry once. If still fails, halt and report to user.
+- **Developer still `PARTIAL` after the last allowed continuation**: Halt. Report to the user with `dev-progress.md`.
 - **Bug fix loop exceeds 2 iterations**: Halt. Report the remaining issues to the user for manual decision.
 - **Test suite fails after all agent work**: Identify which agent's area failed, route back to that agent.
 - **Merge conflicts**: Use `git merge develop` to rebase before PR creation. If conflicts exist, report to user.
