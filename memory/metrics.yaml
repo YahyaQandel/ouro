@@ -1,0 +1,12 @@
+total_runs: 1
+successful_runs: 1
+failed_runs: 0
+# Rolling averages over the last 10 episodes (1 so far).
+averages:
+  score: 0.8
+  correctness: 0.9
+  efficiency: 0.5
+  bug_count: 8
+  bug_fix_iterations: 3
+  test_pass_rate: 0.98
+history: []   # a window entry is added once 10+ runs exist
