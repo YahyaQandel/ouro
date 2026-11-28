@@ -19,10 +19,18 @@ auth_header = "Bearer"
 backend = "Python 3.11+ stdlib-only CLI toolkit (agent-sdlc-pipeline/agent-pipeline/lib/agentpipeline), plus Markdown agent and skill definitions"
 frontend = "Static dashboard, no build step (agent-sdlc-pipeline/agent-pipeline/web)"
 test_command = "python3 -m unittest discover -s agent-sdlc-pipeline/agent-pipeline/tests -t agent-sdlc-pipeline/agent-pipeline -q"
-test_affected_command = "python3 -m unittest -q {paths}"
+# {paths} are dotted test modules, e.g. tests.test_config, run from agent-sdlc-pipeline/agent-pipeline
+test_affected_command = "cd agent-sdlc-pipeline/agent-pipeline && python3 -m unittest -q {paths}"
 run_command = "agent-sdlc-pipeline/agent-pipeline/bin/pipeline"
 
 [project.models]
+architect = "opus"
+developer = "opus"
+manual_tester = "sonnet"
+product_owner = "haiku"
+uxdesigner = "haiku"
+ddd_modeler = "haiku"
+automation_tester = "haiku"
 memory_retrieval = "haiku"
 
 [project.design]
