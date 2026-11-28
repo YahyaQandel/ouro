@@ -468,7 +468,9 @@ budget ran out and this is not a gate failure.
   continue manually, or stop). C = 0 halts on the first `PARTIAL`.
 - A continuation is not a bug-fix iteration and does not count against the
   Review or Test iteration caps.
-- The gate above applies to the last part's `dev-report.md`.
+- The gate above applies to the last part's `dev-report.md`. A continuation
+  that completes writes a `dev-report.md` covering every part, with Done and
+  Files touched merged from the earlier `dev-progress.md` files.
 
 **Status update**: Write `pipeline-status.md` — set Step 3 to `✅ Complete`.
 
@@ -872,7 +874,7 @@ Economy rule 3). Example:
 
 **Status update**: Write `pipeline-status.md` — set Step 8 to `🔄 In Progress`.
 
-Before it, from the ticket's worktree, run
+Before invoking the reflection skill, from the ticket's worktree, run
 `pipeline usage --json --task <KEY>` and
 `git diff --shortstat $(git merge-base HEAD <default-branch>)` as described in
 `skills/reflection/SKILL.md`, so the episode gets its `usage` block.

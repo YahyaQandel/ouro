@@ -75,8 +75,13 @@ class Config:
 
     @property
     def slug(self) -> str:
-        """Claude Code's on-disk slug for a project path."""
-        return str(self.root).replace("/", "-").replace(".", "-")
+        """Claude Code's on-disk slug for this project's root."""
+        return project_slug(self.root)
+
+
+def project_slug(path: Path) -> str:
+    """Claude Code's on-disk slug for a project path."""
+    return str(path).replace("/", "-").replace(".", "-")
 
 
 def find_config(start: Path | None = None) -> Path | None:

@@ -200,6 +200,8 @@ every API message, including ones that call no tool.
 - A bug-fix round is not budgeted and never reports PARTIAL.
 - A continuation dispatch gives you the spec digest, `design.md` and the
   previous `dev-progress.md`. Start from its Next step; do not redo Done items.
+- A continuation that completes writes a `dev-report.md` covering every part,
+  with Done and Files touched merged from the earlier `dev-progress.md` files.
 
 `dev-progress.md` is at most about 30 lines and never a second spec:
 

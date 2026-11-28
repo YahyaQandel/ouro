@@ -18,6 +18,22 @@ class Docs(unittest.TestCase):
                 self.assertIn(cmd, " ".join(skill.split()))
                 self.assertIn(cmd, " ".join(step8.split()))
         self.assertIn("worktree", step8)
+        self.assertIn("Before invoking the reflection skill", step8)
+        self.assertNotIn("Before it,", step8)
+
+    def test_completed_continuation_report_covers_every_part(self):
+        phrase = "covering every part"
+        merged = "merged from the earlier `dev-progress.md` files"
+        dev = (PLUGIN / "agents" / "developer.md").read_text()
+        section = dev[dev.index("\n### Turn Budget and PARTIAL") + 1:]
+        section = " ".join(section[:section.index("\n### ", 5)].split())
+        orch = (PLUGIN / "agents" / "orchestrator.md").read_text()
+        step3 = orch[orch.index("### Step 3"):]
+        step3 = " ".join(step3[:step3.index("\n### ", 5)].split())
+        for name, text in (("developer", section), ("orchestrator", step3)):
+            with self.subTest(doc=name):
+                self.assertIn(phrase, text)
+                self.assertIn(merged, text)
 
     def test_developer_budget_unit_is_not_turns_column(self):
         dev = (PLUGIN / "agents" / "developer.md").read_text()

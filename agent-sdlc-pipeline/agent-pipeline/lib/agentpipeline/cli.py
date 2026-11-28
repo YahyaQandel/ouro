@@ -192,8 +192,10 @@ def main(argv=None):
                                      "(--session wins over --task)")
     u.add_argument("--json", action="store_true", help="machine-readable output")
     # Also accepted after the subcommand; SUPPRESS keeps a value given before it.
-    u.add_argument("--task", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
-    u.add_argument("--session", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    u.add_argument("--task", default=argparse.SUPPRESS,
+                   help="ticket key whose agents to count (default: current task)")
+    u.add_argument("--session", default=argparse.SUPPRESS,
+                   help="session id prefix to count instead of a task")
 
     w = sub.add_parser("web", help="open the live dashboard")
     w.add_argument("--port", type=int, help="override configured port")

@@ -34,6 +34,13 @@ class Parse(unittest.TestCase):
         u = self.parse([D(), A("m1"), A("m2", {"output_tokens": 7})])
         self.assertEqual((u.turns, u.input, u.output), (2, 0, 7))
 
+    def test_non_int_usage_values_count_as_zero(self):
+        u = self.parse([D(), A("m1", {"input_tokens": "12", "output_tokens": 3,
+                                      "cache_read_input_tokens": None,
+                                      "cache_creation_input_tokens": 1.5})])
+        self.assertEqual((u.turns, u.input, u.cache_read, u.cache_write, u.output),
+                         (1, 0, 0, 0, 3))
+
     def test_zero_turn_file(self):
         u = self.parse([D()])
         self.assertEqual((u.turns, u.ctx_first, u.ctx_avg, u.ctx_peak), (0, 0, 0, 0))

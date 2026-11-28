@@ -82,6 +82,11 @@ class Report:
     totals: dict
 
 
+def _count(value) -> int:
+    """A usage token count; anything but a real int counts as 0."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
 def _result_chars(block: dict) -> int:
     c = block.get("content", "")
     if isinstance(c, str):
@@ -146,10 +151,10 @@ def parse_file(path: Path) -> AgentUsage:
                 seen.add(mid)
                 use = msg.get("usage")
                 use = use if isinstance(use, dict) else {}
-                inp = use.get("input_tokens") or 0
-                rd = use.get("cache_read_input_tokens") or 0
-                wr = use.get("cache_creation_input_tokens") or 0
-                out = use.get("output_tokens") or 0
+                inp = _count(use.get("input_tokens"))
+                rd = _count(use.get("cache_read_input_tokens"))
+                wr = _count(use.get("cache_creation_input_tokens"))
+                out = _count(use.get("output_tokens"))
                 ctx = inp + rd + wr
                 if u.turns == 0:
                     u.ctx_first = ctx

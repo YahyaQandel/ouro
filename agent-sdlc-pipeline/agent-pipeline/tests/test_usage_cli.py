@@ -105,6 +105,14 @@ class UsageCli(unittest.TestCase):
         dev = next(l for l in out.splitlines() if l.startswith("developer"))
         self.assertEqual(dev.split()[-3], "300")
 
+    def test_usage_help_describes_task_and_session(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            cli.main(["usage", "--help"])
+        text = " ".join(out.getvalue().split())
+        self.assertIn("--task TASK ticket key", text)
+        self.assertIn("--session SESSION session id prefix", text)
+
     def test_task_and_session_flags_after_subcommand(self):
         env = Env(self)
         seed(env)

@@ -14,6 +14,12 @@ def slug(p: Path) -> str:
     return str(p).replace("/", "-").replace(".", "-")
 
 
+class SharedSlug(unittest.TestCase):
+    def test_one_slug_function(self):
+        self.assertFalse(hasattr(locate, "_slug"))
+        self.assertEqual(config.project_slug(Path("/a/b.c")), "-a-b-c")
+
+
 def git(*args, cwd):
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
 
@@ -21,6 +27,8 @@ def git(*args, cwd):
 @unittest.skipUnless(shutil.which("git"), "git not installed")
 class WorktreeLookup(unittest.TestCase):
     def setUp(self):
+        locate.repo_paths.cache_clear()
+        self.addCleanup(locate.repo_paths.cache_clear)
         self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.main = self.tmp / "main"
@@ -65,6 +73,29 @@ class WorktreeLookup(unittest.TestCase):
         self.seed(self.main, "s-main")
         cfg = config.load(self.main)
         self.assertEqual(len(locate.project_dirs(cfg)), 1)
+
+    def nested(self, root):
+        sub = root / "sub"
+        sub.mkdir(exist_ok=True)
+        (sub / "pipeline.toml").write_text(
+            f'[transcripts]\nsearch = ["{self.cfgdir}"]\n')
+        return config.load(sub)
+
+    def test_nested_project_in_main_checkout_has_one_slug(self):
+        self.assertEqual(locate.slugs(self.nested(self.main)),
+                         [slug(self.main / "sub")])
+
+    def test_nested_project_in_worktree_maps_to_main_subfolder(self):
+        self.assertEqual(locate.slugs(self.nested(self.wt)),
+                         [slug(self.wt / "sub"), slug(self.main / "sub")])
+
+    def test_repo_lookup_is_cached_per_root(self):
+        cfg = config.load(self.wt)
+        real = subprocess.run
+        with mock.patch("subprocess.run", side_effect=real) as run:
+            locate.slugs(cfg)
+            locate.slugs(cfg)
+        self.assertEqual(run.call_count, 1)
 
     def test_outside_git_is_silent(self):
         plain = self.tmp / "plain"

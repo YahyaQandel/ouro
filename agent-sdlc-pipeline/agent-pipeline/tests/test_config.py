@@ -9,11 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_toml(text):
-    d = tempfile.TemporaryDirectory()
-    (Path(d.name) / "pipeline.toml").write_text(text)
-    cfg = config.load(Path(d.name))
-    d.cleanup()
-    return cfg
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "pipeline.toml").write_text(text)
+        return config.load(Path(d))
 
 
 class BudgetConfig(unittest.TestCase):
