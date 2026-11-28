@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -10,6 +11,7 @@ from tests.fixtures import (Env, assistant_line as A, dispatch_line as D,
                             usage_of as U, user_result_line as R)
 
 SENTINEL = "SENTINEL_SECRET_PAYLOAD"
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def run(env, *argv):
@@ -26,6 +28,17 @@ def seed(env):
                             agent_id="a", ts="2026-01-01T10:00:00Z"),
                           A("m1", U(100, 50_000_000, 2000, 300)), R(4000)])
     env.agent("s1", "b", [D(text="You are the tester agent GH-25", agent_id="b",
+                            ts="2026-01-01T11:00:00Z"),
+                          A("m2", U(1, 2, 3, 4))])
+
+
+def seed_real_shaped(env):
+    """Dispatches shaped like real ones: no 'You are the X agent' line."""
+    env.agent("s1", "a", [D(text=f"Ticket GH-25. Working tree: /home/{SENTINEL}/wt",
+                            agent_id="a", ts="2026-01-01T10:00:00Z"),
+                          A("m1", U(10, 20, 30, 40))],
+              agent_type="agent-sdlc-pipeline:developer")
+    env.agent("s1", "b", [D(text=f"# Review /home/{SENTINEL}/wt", agent_id="b",
                             ts="2026-01-01T11:00:00Z"),
                           A("m2", U(1, 2, 3, 4))])
 
@@ -73,8 +86,45 @@ class UsageCli(unittest.TestCase):
         self.assertIn("50.0M", out)
         self.assertIn("developer", out)
         self.assertIn("approx", out)
-        lines = [l for l in out.splitlines() if l.startswith(("AGENT", "developer", "tester"))]
+        lines = [ANSI.sub("", l) for l in out.splitlines()]
+        lines = [l for l in lines if l.startswith(("AGENT", "developer", "tester", "TOTAL"))]
+        self.assertEqual(len(lines), 4)
         self.assertEqual(len({len(l) for l in lines}), 1)
+
+    def test_header_has_output_between_tool_out_and_total(self):
+        env = Env(self)
+        seed(env)
+        out = run(env, "--task", "GH-25", "usage")
+        header = next(ANSI.sub("", l) for l in out.splitlines() if "AGENT" in l)
+        self.assertEqual(header.split(), ["AGENT", "TURNS", "CTX", "FIRST", "CTX",
+                                          "AVG", "CTX", "PEAK", "TOOL", "OUT",
+                                          "OUTPUT", "TOTAL", "WEIGHTED"])
+        total = next(ANSI.sub("", l) for l in out.splitlines() if l.lstrip(
+            "\x1b[0123456789;m").startswith("TOTAL"))
+        self.assertEqual(total.split()[-3], "304")
+        dev = next(l for l in out.splitlines() if l.startswith("developer"))
+        self.assertEqual(dev.split()[-3], "300")
+
+    def test_task_and_session_flags_after_subcommand(self):
+        env = Env(self)
+        seed(env)
+        data = json.loads(run(env, "usage", "--json", "--task", "GH-25"))
+        self.assertEqual(data["task"], "GH-25")
+        data = json.loads(run(env, "usage", "--session", "s1", "--json"))
+        self.assertIsNone(data["task"])
+        data = json.loads(run(env, "--task", "GH-25", "usage", "--json"))
+        self.assertEqual(data["task"], "GH-25")
+
+    def test_real_shaped_dispatch_labels_leak_nothing(self):
+        env = Env(self)
+        seed_real_shaped(env)
+        table = run(env, "--task", "GH-25", "usage")
+        js = run(env, "--task", "GH-25", "usage", "--json")
+        for out in (table, js):
+            self.assertNotIn(SENTINEL, out)
+            self.assertNotIn("/home", out)
+        labels = [a["label"] for a in json.loads(js)["agents"]]
+        self.assertEqual(labels, ["developer", "agent"])
 
     def test_json_has_no_content_or_paths(self):
         env = Env(self)

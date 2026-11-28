@@ -27,7 +27,7 @@ def weighted(u: dict) -> float:
 def human(n: int) -> str:
     if n < 1000:
         return str(n)
-    if n < 1_000_000:
+    if round(n / 1000, 1) < 1000:
         return f"{n / 1000:.1f}k"
     return f"{n / 1_000_000:.1f}M"
 
@@ -92,6 +92,27 @@ def _result_chars(block: dict) -> int:
     return 0
 
 
+def _meta_type(path: Path) -> str | None:
+    """`agentType` from the `agent-<id>.meta.json` beside a transcript."""
+    try:
+        meta = json.loads(path.with_name(path.stem + ".meta.json").read_text())
+    except (OSError, ValueError):
+        return None
+    kind = meta.get("agentType") if isinstance(meta, dict) else None
+    if not isinstance(kind, str) or not kind.strip():
+        return None
+    return kind.strip().rsplit(":", 1)[-1] or None
+
+
+def _label(path: Path, msg: dict) -> str:
+    """Agent type from meta, else a role the dispatch named; never its text."""
+    kind = _meta_type(path)
+    if kind:
+        return kind
+    role, named = transcripts._role(transcripts._text(msg))
+    return role if named else "agent"
+
+
 def parse_file(path: Path) -> AgentUsage:
     u = AgentUsage(agent_id=path.stem.removeprefix("agent-"), label="agent",
                    session=path.parent.parent.name)
@@ -113,7 +134,7 @@ def parse_file(path: Path) -> AgentUsage:
             msg = msg if isinstance(msg, dict) else {}
             if first:
                 first = False
-                u.label = transcripts._role(transcripts._text(msg))[0]
+                u.label = _label(path, msg)
                 u.start_ts = transcripts._epoch(rec.get("timestamp", ""))
                 u.agent_id = rec.get("agentId") or u.agent_id
                 u.session = rec.get("sessionId") or u.session
@@ -227,19 +248,21 @@ def to_json(rep: Report) -> dict:
 
 def render_table(rep: Report, dim: str = "", bold: str = "", reset: str = "") -> str:
     heads = ["AGENT", "TURNS", "CTX FIRST", "CTX AVG", "CTX PEAK", "TOOL OUT",
-             "TOTAL", "WEIGHTED"]
+             "OUTPUT", "TOTAL", "WEIGHTED"]
 
-    def cells(label, turns, first, avg, peak, tool, total, w):
+    def cells(label, turns, first, avg, peak, tool, out, total, w):
         return [label, str(turns),
                 human(first) if turns else "-", human(avg) if turns else "-",
-                human(peak) if turns else "-", human(tool), human(total),
-                human(int(round(w)))]
+                human(peak) if turns else "-", human(tool), human(out),
+                human(total), human(int(round(w)))]
 
     body = [cells(r.label, r.turns, r.ctx_first, r.ctx_avg, r.ctx_peak,
-                  r.tool_out, r.total_tokens, r.weighted) for r in rep.agents]
+                  r.tool_out, r.output, r.total_tokens, r.weighted)
+            for r in rep.agents]
     t = rep.totals
     body.append(["TOTAL", str(t["turns"]), "", "", "", human(t["tool_out"]),
-                 human(t["total_tokens"]), human(int(round(t["weighted"])))])
+                 human(t["output"]), human(t["total_tokens"]),
+                 human(int(round(t["weighted"])))])
     widths = [max(len(row[i]) for row in [heads, *body]) for i in range(len(heads))]
 
     def fmt(row):

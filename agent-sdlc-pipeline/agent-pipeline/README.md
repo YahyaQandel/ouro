@@ -58,8 +58,11 @@ pipeline usage --json    # same, machine-readable (--task KEY, --session ID)
 pipeline config          # resolved config (what the shell scripts read)
 ```
 
-Every command takes `--task PT-185` to pin one task; without it, the most
-recently active one wins.
+`--task PT-185` pins one task; without it, the most recently active one wins.
+Give `--task` and `--session` before the subcommand (`pipeline --task PT-185
+agents`); `pipeline usage` also accepts them after it
+(`pipeline usage --json --task PT-185`). From a git worktree, sessions started
+in the main checkout are found too.
 
 ### Token usage
 
@@ -67,7 +70,8 @@ recently active one wins.
 transcripts (one message spans several transcript lines; each is counted once
 by `message.id`). A task's usage covers every session joined to its key.
 `--session` wins over `--task`. Columns: turns, context size per turn (first,
-average, peak), tool output, total tokens, and a weighted figure:
+average, peak), tool output, output tokens, total tokens, and a weighted
+figure:
 
     weighted = input*1 + cache read*0.1 + cache write*1.25 + output*5
 

@@ -15,6 +15,7 @@ needs no per-project wiring to find agent activity.
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 
 
@@ -36,10 +37,42 @@ def config_dirs(cfg) -> list[Path]:
     return uniq
 
 
+def _slug(path: Path) -> str:
+    return str(path).replace("/", "-").replace(".", "-")
+
+
+def main_worktree(root: Path) -> Path | None:
+    """The main checkout of the git repo `root` is in; None outside git."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--path-format=absolute",
+             "--git-common-dir"],
+            capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    return Path(out.stdout.strip()).parent
+
+
+def slugs(cfg) -> list[str]:
+    """This project's slug, then the main checkout's when run from a worktree.
+
+    Sessions started in the main checkout are stored under its slug, so a
+    worktree of the same repo must look there too.
+    """
+    out = [cfg.slug]
+    main = main_worktree(cfg.root)
+    if main is not None and _slug(main) not in out:
+        out.append(_slug(main))
+    return out
+
+
 def project_dirs(cfg) -> list[Path]:
     """Every `projects/<slug>` dir for this project across config dirs."""
-    return [d / "projects" / cfg.slug for d in config_dirs(cfg)
-            if (d / "projects" / cfg.slug).is_dir()]
+    names = slugs(cfg)
+    return [d / "projects" / s for d in config_dirs(cfg) for s in names
+            if (d / "projects" / s).is_dir()]
 
 
 def session_dirs(cfg) -> list[Path]:

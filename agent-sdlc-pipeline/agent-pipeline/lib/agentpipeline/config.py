@@ -106,6 +106,8 @@ def load(start: Path | None = None) -> Config:
     web = data.get("web", {})
 
     budgets = project.get("budgets", {})
+    if not isinstance(budgets, dict):
+        raise ConfigError(f"[project.budgets] must be a table, got {budgets!r}")
     developer_turns = _int_setting(
         budgets, "developer_turns", DEFAULT_DEVELOPER_TURNS, 5)
     developer_continuations = _int_setting(

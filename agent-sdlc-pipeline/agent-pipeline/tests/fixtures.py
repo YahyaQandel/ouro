@@ -49,6 +49,13 @@ def write_jsonl(path, records, raw_tail=None):
     return path
 
 
+def write_meta(jsonl_path, agent_type):
+    """The `agent-<id>.meta.json` Claude Code writes beside a transcript."""
+    meta = jsonl_path.with_name(jsonl_path.stem + ".meta.json")
+    meta.write_text(json.dumps({"agentType": agent_type}))
+    return meta
+
+
 class Env:
     """A temp project with two Claude config dirs and an empty fake HOME."""
 
@@ -77,7 +84,11 @@ class Env:
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def agent(self, session, name, records, cfg_index=0, raw_tail=None):
+    def agent(self, session, name, records, cfg_index=0, raw_tail=None,
+              agent_type=None):
         path = (self.cfg_dirs[cfg_index] / "projects" / self.cfg.slug /
                 session / "subagents" / f"agent-{name}.jsonl")
-        return write_jsonl(path, records, raw_tail)
+        write_jsonl(path, records, raw_tail)
+        if agent_type is not None:
+            write_meta(path, agent_type)
+        return path

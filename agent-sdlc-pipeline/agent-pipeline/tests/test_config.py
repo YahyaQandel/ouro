@@ -50,6 +50,13 @@ class BudgetConfig(unittest.TestCase):
                 with self.assertRaises(config.ConfigError):
                     load_toml(f"[project.budgets]\ndeveloper_continuations = {bad}\n")
 
+    def test_non_table_budgets_raise_config_error(self):
+        for text in ("[project]\nbudgets = 5\n", '[project]\nbudgets = "x"\n'):
+            with self.subTest(text=text):
+                with self.assertRaises(config.ConfigError) as cm:
+                    load_toml(text)
+                self.assertIn("[project.budgets]", str(cm.exception))
+
     def test_found_walking_up(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "pipeline.toml").write_text(

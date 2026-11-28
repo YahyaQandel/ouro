@@ -4,7 +4,8 @@ from pathlib import Path
 
 from lib.agentpipeline import usage
 from tests.fixtures import (assistant_line as A, dispatch_line as D,
-                            usage_of as U, user_result_line as R, write_jsonl)
+                            usage_of as U, user_result_line as R, write_jsonl,
+                            write_meta)
 
 
 class Parse(unittest.TestCase):
@@ -53,6 +54,27 @@ class Parse(unittest.TestCase):
     def test_label_and_session(self):
         u = self.parse([D()])
         self.assertEqual((u.label, u.session, u.agent_id), ("developer", "s1", "a1"))
+
+    def test_label_from_meta_strips_plugin_prefix(self):
+        write_jsonl(self.path, [D(text="Ticket GH-1. Working tree: /home/x")])
+        write_meta(self.path, "agent-sdlc-pipeline:architect-reviewer")
+        self.assertEqual(usage.parse_file(self.path).label, "architect-reviewer")
+
+    def test_label_from_meta_without_prefix(self):
+        write_jsonl(self.path, [D(text="You are the developer agent.")])
+        write_meta(self.path, "Explore")
+        self.assertEqual(usage.parse_file(self.path).label, "Explore")
+
+    def test_label_without_meta_unnamed_dispatch_is_agent(self):
+        for text in ("Ticket GH-1. Working tree: /home/SENTINEL do it",
+                     "# Fix the /home/SENTINEL bug", ""):
+            with self.subTest(text=text):
+                self.assertEqual(self.parse([D(text=text)]).label, "agent")
+
+    def test_label_with_corrupt_meta_falls_back(self):
+        write_jsonl(self.path, [D(text="Ticket GH-1. /home/SENTINEL")])
+        self.path.with_name("agent-a1.meta.json").write_text("{not json")
+        self.assertEqual(usage.parse_file(self.path).label, "agent")
 
 
 if __name__ == "__main__":

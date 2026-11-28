@@ -19,6 +19,12 @@ class Cost(unittest.TestCase):
         self.assertEqual(usage.human(12_300), "12.3k")
         self.assertEqual(usage.human(10_700_000), "10.7M")
 
+    def test_human_rolls_over_to_millions(self):
+        self.assertEqual(usage.human(999_949), "999.9k")
+        self.assertEqual(usage.human(999_950), "1.0M")
+        self.assertEqual(usage.human(999_999), "1.0M")
+        self.assertEqual(usage.human(1_000_000), "1.0M")
+
 
 if __name__ == "__main__":
     unittest.main()

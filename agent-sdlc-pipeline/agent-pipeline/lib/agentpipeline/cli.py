@@ -191,6 +191,9 @@ def main(argv=None):
     u = sub.add_parser("usage", help="token usage per agent for a task or session "
                                      "(--session wins over --task)")
     u.add_argument("--json", action="store_true", help="machine-readable output")
+    # Also accepted after the subcommand; SUPPRESS keeps a value given before it.
+    u.add_argument("--task", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    u.add_argument("--session", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
     w = sub.add_parser("web", help="open the live dashboard")
     w.add_argument("--port", type=int, help="override configured port")

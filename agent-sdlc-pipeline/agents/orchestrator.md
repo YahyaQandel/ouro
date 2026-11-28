@@ -872,8 +872,10 @@ Economy rule 3). Example:
 
 **Status update**: Write `pipeline-status.md` — set Step 8 to `🔄 In Progress`.
 
-Before it, run `pipeline usage --json` and `git diff --shortstat` as described
-in `skills/reflection/SKILL.md`, so the episode gets its `usage` block.
+Before it, from the ticket's worktree, run
+`pipeline usage --json --task <KEY>` and
+`git diff --shortstat $(git merge-base HEAD <default-branch>)` as described in
+`skills/reflection/SKILL.md`, so the episode gets its `usage` block.
 
 After the PR is created (or after a pipeline halt), invoke the `reflection`
 skill with access to the `.scratch/<feature-slug>/` artifacts. The skill picks
