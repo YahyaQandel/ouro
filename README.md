@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="agent-sdlc-pipeline/assets/logo/lockup-horizontal.svg">
-    <img alt="agent-sdlc-pipeline" src="agent-sdlc-pipeline/assets/logo/lockup-horizontal-on-light.svg" width="400">
+    <img alt="Ouro" src="agent-sdlc-pipeline/assets/logo/lockup-horizontal-on-light.svg" width="400">
   </picture>
 </p>
 
-# agent-sdlc-pipeline
+# Ouro
 
-**Ship tickets, not prompts.** Hand Claude Code a ticket ID and get back a reviewed, tested pull request. Eight specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
+**Ship tickets, not prompts.** Ouro is a multi-agent delivery pipeline for Claude Code (installed as the `agent-sdlc-pipeline` plugin). Hand it a ticket ID and get back a reviewed, tested pull request. Specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
 
 - **Ticket to PR, hands-off.** One command drives the full flow, with a bug-fix loop between testers and developer.
 - **Quality gates built in.** Architecture design before code, conformance review after, manual and Playwright tests, an independent PR review.
