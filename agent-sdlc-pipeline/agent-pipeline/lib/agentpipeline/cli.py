@@ -136,7 +136,8 @@ def cmd_config(cfg, args):
         print(cfg.get(args.get))
     else:
         for key in ("name", "root", "run_dir", "status_file", "memory_dir",
-                    "port", "slug"):
+                    "port", "slug", "developer_turns",
+                    "developer_continuations"):
             print(f"{key:<12} {cfg.get(key)}")
 
 
@@ -176,7 +177,10 @@ def main(argv=None):
     w.add_argument("--no-open", action="store_true", help="don't open a browser")
 
     args = p.parse_args(argv)
-    cfg = config.load()
+    try:
+        cfg = config.load()
+    except config.ConfigError as e:
+        sys.exit(f"pipeline.toml: {e}")
 
     handlers = {"agents": cmd_agents, "show": cmd_show, "follow": cmd_follow,
                 "runs": cmd_runs, "web": cmd_web, "config": cmd_config,
