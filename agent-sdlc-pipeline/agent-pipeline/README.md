@@ -53,11 +53,36 @@ pipeline show <id|name>  # dispatch prompt + report for one agent
 pipeline show dev -t     # ...plus its full tool timeline
 pipeline follow          # stream the active agent's activity
 pipeline web             # live dashboard in a browser
+pipeline usage           # token usage per agent for the task (table)
+pipeline usage --json    # same, machine-readable (--task KEY, --session ID)
 pipeline config          # resolved config (what the shell scripts read)
 ```
 
 Every command takes `--task PT-185` to pin one task; without it, the most
 recently active one wins.
+
+### Token usage
+
+`pipeline usage` sums, per agent, the unique API messages in the subagent
+transcripts (one message spans several transcript lines; each is counted once
+by `message.id`). A task's usage covers every session joined to its key.
+`--session` wins over `--task`. Columns: turns, context size per turn (first,
+average, peak), tool output, total tokens, and a weighted figure:
+
+    weighted = input*1 + cache read*0.1 + cache write*1.25 + output*5
+
+in input-token equivalents. It is a relative cost figure, not billing; the
+weights are in the `--json` output. Tool output is approximate (characters / 4).
+A live agent's last line may be half-written and is skipped, so totals can lag
+by the turn in flight. Output holds numbers and agent labels only, never
+transcript text. Repeated roles are numbered (`developer`, `developer #2`).
+
+### Budgets
+
+`[project.budgets]` in `pipeline.toml`: `developer_turns` (integer >= 5,
+default 35) and `developer_continuations` (integer >= 0, default 4). A bad value
+stops every command with a message naming the key. Read them with
+`pipeline config --get developer_turns`.
 
 ## The task key is the join
 
