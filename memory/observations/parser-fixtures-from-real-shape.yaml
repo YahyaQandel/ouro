@@ -1,0 +1,11 @@
+observation: "Parser test fixtures must copy the shape of a real input file, including sibling metadata files, not the design's description of it"
+confidence: 0.6
+applicable_to:
+  - "backend"
+  - "parsing"
+  - "cli"
+evidence:
+  - "GH-25-developer-turn-budget-2026-11-28"
+created: "2026-11-28T04:30:00Z"
+last_confirmed: "2026-11-28T04:30:00Z"
+contradiction_count: 0

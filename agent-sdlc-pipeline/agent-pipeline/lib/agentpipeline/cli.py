@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 
 from . import (config, locate, resume as resume_mod, runs as runs_mod,
-               tasks as tasks_mod, transcripts, web)
+               tasks as tasks_mod, transcripts, usage as usage_mod, web)
 
 DIM, BOLD, CYAN, YELLOW, GREEN, RESET = (
     "\033[2m", "\033[1m", "\033[36m", "\033[33m", "\033[32m", "\033[0m",
@@ -136,8 +137,24 @@ def cmd_config(cfg, args):
         print(cfg.get(args.get))
     else:
         for key in ("name", "root", "run_dir", "status_file", "memory_dir",
-                    "port", "slug"):
+                    "port", "slug", "developer_turns",
+                    "developer_continuations"):
             print(f"{key:<12} {cfg.get(key)}")
+
+
+def cmd_usage(cfg, args):
+    sel = usage_mod.select(cfg, getattr(args, "session", None),
+                           getattr(args, "task", None))
+    rep = usage_mod.collect(sel)
+    if not rep.agents:
+        sys.exit(f"No agent transcripts found for {sel.label}.\n"
+                 f"Searched: {', '.join(str(d) for d in sel.searched) or 'nothing'}")
+    if args.json:
+        print(json.dumps(usage_mod.to_json(rep), indent=2))
+        return
+    print(f"{BOLD}{CYAN}{rep.key or sel.label}{RESET} {DIM}· "
+          f"{len(rep.sessions)} session(s){RESET}\n")
+    print(usage_mod.render_table(rep, DIM, BOLD, RESET))
 
 
 def cmd_web(cfg, args):
@@ -171,16 +188,29 @@ def main(argv=None):
     c = sub.add_parser("config", help="show resolved config (used by the shell scripts)")
     c.add_argument("--get", metavar="KEY", help="print one value")
 
+    u = sub.add_parser("usage", help="token usage per agent for a task or session "
+                                     "(--session wins over --task)")
+    u.add_argument("--json", action="store_true", help="machine-readable output")
+    # Also accepted after the subcommand; SUPPRESS keeps a value given before it.
+    u.add_argument("--task", default=argparse.SUPPRESS,
+                   help="ticket key whose agents to count (default: current task)")
+    u.add_argument("--session", default=argparse.SUPPRESS,
+                   help="session id prefix to count instead of a task")
+
     w = sub.add_parser("web", help="open the live dashboard")
     w.add_argument("--port", type=int, help="override configured port")
     w.add_argument("--no-open", action="store_true", help="don't open a browser")
 
     args = p.parse_args(argv)
-    cfg = config.load()
+    try:
+        cfg = config.load()
+    except config.ConfigError as e:
+        sys.exit(f"pipeline.toml: {e}")
 
     handlers = {"agents": cmd_agents, "show": cmd_show, "follow": cmd_follow,
                 "runs": cmd_runs, "web": cmd_web, "config": cmd_config,
-                "tasks": cmd_tasks, "resume": cmd_resume}
+                "tasks": cmd_tasks, "resume": cmd_resume,
+                "usage": cmd_usage}
     try:
         handlers.get(args.cmd or "agents", cmd_agents)(cfg, args)
     except KeyboardInterrupt:

@@ -97,6 +97,9 @@ You receive work from the **Product Owner agent** as:
 - Individual story tickets with Given/When/Then criteria.
 - A Definition of Done checklist.
 
+Your dispatch states a turn budget N ("Turn budget: N"). Read
+`### Turn Budget and PARTIAL` below before you start.
+
 ### The domain model (optional)
 
 When the orchestrator also hands you `domain-model.md` (the user opted in to the `@ddd-modeler`), treat it as binding next to `design.md`. Use its glossary for every class, method, test and UI string; keep the aggregate boundaries and invariants it sets; put domain rules on the entity or value object it names, not in views or services. Write the tests against the domain behavior listed in its acceptance mapping. If the model turns out to be wrong or unworkable, do not silently depart from it: finish with the safest reading, and list the deviation and the reason under "Deviations from `domain-model.md`" in `dev-report.md`. When no `domain-model.md` is given, ignore this section.
@@ -178,6 +181,42 @@ When the tester agent files bugs:
 
 6. **Fix and verify** — confirm the original issue is gone, remove debug markers, document in commit message.
 
+### Turn Budget and PARTIAL
+
+The budget N comes from the dispatch prompt only. Count your own
+tool-using responses (each response that calls a tool is one turn). That is
+the budget unit; it is not the TURNS column of `pipeline usage`, which counts
+every API message, including ones that call no tool.
+
+- At 80% of N (`ceil(0.8 * N)`), finish the current change, run the affected
+  tests, and stop at the next green checkpoint. Do not start a new task or
+  story.
+- If green is not reachable before N, stop anyway and list the failing tests
+  under Open failures.
+- Then write `.scratch/<feature-slug>/dev-progress.md`, make the first line of
+  your report `PARTIAL`, and stop. Launch nothing.
+- Work that finishes within the budget uses the normal report and writes no
+  `dev-progress.md`.
+- A bug-fix round is not budgeted and never reports PARTIAL.
+- A continuation dispatch gives you the spec digest, `design.md` and the
+  previous `dev-progress.md`. Start from its Next step; do not redo Done items.
+- A continuation that completes writes a `dev-report.md` covering every part,
+  with Done and Files touched merged from the earlier `dev-progress.md` files.
+
+`dev-progress.md` is at most about 30 lines and never a second spec:
+
+```markdown
+# Dev progress: <feature-slug> (part N)
+## Done
+- <one line per finished story or criterion, with its test>
+## Files touched
+- <path>: <symbols>, one line each
+## Next step
+<one concrete action, then the remaining criteria by number>
+## Open failures
+- <failing test and its one-line cause>   (or "none")
+```
+
 ---
 
 ## Code Quality Standards
@@ -197,6 +236,15 @@ apply regardless of stack:
 ---
 
 ## Handoff Protocol
+
+### PARTIAL (budget reached)
+
+When you stop at the turn budget, the first line of your report is `PARTIAL`.
+Follow `### Turn Budget and PARTIAL`: write `dev-progress.md`, get the affected
+tests green (or list the failures), and stop. The steps below are for a
+finished implementation only.
+
+### Complete
 
 When implementation is complete:
 1. Run the full test suite once, quietly — all tests must pass. (In a bug-fix

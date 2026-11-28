@@ -1,0 +1,57 @@
+run_id: "GH-25-developer-turn-budget-2026-11-28"
+ticket: "GH-25"
+task_type: "backend"   # stdlib CLI command + agent protocol Markdown
+summary: "Developer turn budget with PARTIAL handoff and continuations, plus `pipeline usage` and a usage block in reflection"
+strategy_used: null
+
+evaluation:
+  success: true
+  score: 0.8
+  correctness: 0.9
+  efficiency: 0.5
+  bug_count: 8            # 7 from the manual tester, 1 found in orchestrator triage
+  bug_fix_iterations: 3   # 2 within the cap; a 3rd allowed by the user after the independent PR review
+  architect_verdict: "APPROVED WITH NOTES"
+  test_pass_rate: 0.98    # manual: 41/42 final (TC-007 deferred); unit + E2E 74/74
+  errors:
+    - "Design labelled agents from dispatch text; real transcripts carry the role only in agent-<id>.meta.json"
+    - "Documented `pipeline usage --json --task KEY` form was rejected by argparse"
+    - "Usage lookup found nothing from a worktree, the pipeline's mandated layout"
+    - "The worktree fix widened lookup for nested projects (caught by the independent PR review)"
+
+usage:
+  available: true
+  turns: 161
+  total_tokens: 7341344
+  weighted: 2623925.1
+  most_expensive_agent: {label: "automation-tester", weighted: 508388.7}
+  change_size: {files: 25, insertions: 1793, deletions: 15, base: "merge-base with default branch"}
+  weighted_per_changed_line: 1451.3
+
+reflection:
+  what_worked:
+    - "The developer finished part 1 in about 15-21 of its 35 turns, so the budget never forced a PARTIAL"
+    - "Orchestrator smoke-ran the real command on this session's transcripts before review and found 3 of the 9 blockers itself"
+    - "Step 4.4 triage cut 17 review findings to 9 reproduced, in-diff fixes"
+    - "A fresh-context PR review caught a regression introduced by fix round 2"
+  what_failed:
+    - "Labels, the output column and the flag order all passed unit tests built on idealised fixtures"
+    - "The fix-round-2 worktree change shipped with a nested-project side effect"
+  root_cause: "Fixtures were written from the design's assumptions about the transcript format instead of from a real transcript, so tests confirmed the assumptions instead of the data"
+  unnecessary_actions:
+    - "Architect conformance had no shell tool, so it reasoned from another agent's transcript instead of running the command"
+  next_time: "Build parser fixtures from a real transcript's shape (including sibling files) and give the conformance reviewer real command output up front"
+
+candidate_observations:
+  - observation: "Parser test fixtures must copy the shape of a real input file, including sibling metadata files, not the design's description of it"
+    confidence: 0.6
+    applicable_to:
+      - "backend"
+      - "parsing"
+      - "cli"
+    evidence:
+      - "GH-25-developer-turn-budget-2026-11-28"
+
+strategy_update: null
+
+timestamp: "2026-11-28T04:30:00Z"

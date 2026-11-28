@@ -104,7 +104,7 @@ for the full toolkit CLI).
 ## Keeping runs cheap
 
 Most of a run's cost is context resent to many agents, not code. The plugin
-cuts it by default; four levers are yours:
+cuts it by default; five levers are yours:
 
 - **Light mode.** For a small fix the orchestrator offers Light: ticket,
   developer, one reviewer, PR. Full runs the whole flow above.
@@ -116,6 +116,15 @@ cuts it by default; four levers are yours:
 - **Tool schemas.** Every agent declares an explicit `tools:` list, so MCP
   servers your project connects do not load into subagents. Disable the ones
   the project does not use in its own settings.
+- **Developer turn budget.** `[project.budgets]` sets `developer_turns`
+  (default 35) and `developer_continuations` (default 4). The orchestrator
+  passes the budget to the developer, which stops at a green checkpoint at 80%
+  of it, writes `dev-progress.md` and reports `PARTIAL`. A fresh developer
+  continues from that file; after the allowed continuations the run halts and
+  asks you. `0` continuations halts on the first `PARTIAL`.
+- **See where tokens go.** `pipeline usage [--task KEY] [--session ID] [--json]`
+  prints turns, context size, tool output and a weighted cost figure per agent
+  (a relative figure, not billing). See `agent-pipeline/README.md`.
 
 Agents share a file map (from the architect's design and the developer's
 report) and a one-page context digest, so each starts from the files that

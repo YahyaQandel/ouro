@@ -26,6 +26,16 @@ ignore_dirs = ["screenshots"]
 # Default: [A-Z][A-Z0-9]{1,9}-\d+  (matches JIRA-style keys such as ABC-123)
 task_pattern = "[A-Z][A-Z0-9]{1,9}-\\d+"
 
+# Developer turn budget (all optional; shown commented with their defaults).
+# The orchestrator passes developer_turns to @developer, which stops at a green
+# checkpoint at 80% of it and reports PARTIAL. A fresh developer then continues
+# from dev-progress.md, up to developer_continuations times, then the run halts.
+# developer_turns: integer >= 5. developer_continuations: integer >= 0
+# (0 = halt on the first PARTIAL).
+# [project.budgets]
+# developer_turns = 35
+# developer_continuations = 4
+
 # --- Sections below are read by the agents (agents/*.md), not the toolkit. ---
 # All optional. When a section or key is blank, the relevant agent asks you
 # for that fact the first time it needs it, instead of guessing or assuming

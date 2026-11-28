@@ -432,6 +432,10 @@ it, and any deviation must be deliberate and reported, not silent. Tell it to
 start from the file map in `design.md` and to report test output quietly
 (Run Economy rule 7).
 
+Before the dispatch, read the budget: `pipeline config --get developer_turns`
+and `pipeline config --get developer_continuations`. Put "Turn budget: N" in the
+dispatch prompt (N = developer_turns).
+
 If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the developer uses its names, boundaries and aggregate rules, and reports every deviation from it with a reason. Add to the Gate below: **Deviations from `domain-model.md` listed with justification (or an explicit "none")**.
 
 **Gate**: Developer must deliver:
@@ -447,9 +451,30 @@ If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the 
 
 **Handoff**: Save implementation report to `.scratch/<feature-slug>/dev-report.md`.
 
+**PARTIAL handling**: if the developer's report starts with `PARTIAL`, the
+budget ran out and this is not a gate failure.
+- Log part 1 as `agent-logs/03-developer.md`.
+- Check that `.scratch/<feature-slug>/dev-progress.md` exists and is non-empty.
+  If not, treat it as a failed handoff: re-dispatch once asking the developer
+  to write it, otherwise halt.
+- Dispatch a fresh `@developer` with the spec digest, `design.md`,
+  `dev-progress.md` and "Turn budget: N". Do not pass the previous full output.
+- Log each part as `agent-logs/03-developer-part2.md`, `03-developer-part3.md`
+  and so on. Never overwrite a log.
+- Keep `pipeline-status.md` at Step 3 `🔄 In Progress` and note "part N".
+- If two consecutive parts have the same `Next step` text, halt: no progress.
+- C = `developer_continuations`. If part C+1 still reports `PARTIAL`, halt and
+  report what is done, what remains, and the options (raise the budget,
+  continue manually, or stop). C = 0 halts on the first `PARTIAL`.
+- A continuation is not a bug-fix iteration and does not count against the
+  Review or Test iteration caps.
+- The gate above applies to the last part's `dev-report.md`. A continuation
+  that completes writes a `dev-report.md` covering every part, with Done and
+  Files touched merged from the earlier `dev-progress.md` files.
+
 **Status update**: Write `pipeline-status.md` — set Step 3 to `✅ Complete`.
 
-**Agent log**: Write `agent-logs/03-developer.md`.
+**Agent log**: Write `agent-logs/03-developer.md` (and `03-developer-partN.md` for each continuation).
 
 ### Step 4: Parallel Review (Architecture Conformance + Manual Testing)
 
@@ -739,6 +764,7 @@ Between agents, save context to `.scratch/<feature-slug>/`:
 │   ├── 02-architect-design.md
 │   ├── 02b-ddd-modeler-model.md        (optional)
 │   ├── 03-developer.md
+│   ├── 03-developer-part2.md           (only after a PARTIAL)
 │   ├── 04a-architect-conformance.md
 │   ├── 04b-manual-tester.md
 │   ├── 04c-ddd-modeler-alignment.md    (optional)
@@ -765,7 +791,8 @@ and the question afterwards was which agent claimed what and on what
 evidence.
 
 Never overwrite a log. In the bug-fix loop, suffix the iteration
-(`03-developer-iter2.md`). Keep each log to 15 lines: one line per action,
+(`03-developer-iter2.md`); a developer continuation after PARTIAL is
+`03-developer-part2.md`, `-part3.md`. Keep each log to 15 lines: one line per action,
 paths instead of copied content, and Notes only for what was surprising.
 
 ```markdown
@@ -846,6 +873,11 @@ Economy rule 3). Example:
 ### Step 8: Reflection
 
 **Status update**: Write `pipeline-status.md` — set Step 8 to `🔄 In Progress`.
+
+Before invoking the reflection skill, from the ticket's worktree, run
+`pipeline usage --json --task <KEY>` and
+`git diff --shortstat $(git merge-base HEAD <default-branch>)` as described in
+`skills/reflection/SKILL.md`, so the episode gets its `usage` block.
 
 After the PR is created (or after a pipeline halt), invoke the `reflection`
 skill with access to the `.scratch/<feature-slug>/` artifacts. The skill picks
@@ -933,7 +965,8 @@ Step 3 → 4: dev-report.md exists AND tests passing AND type checks passing
              AND deviations from design.md are listed (or explicitly none)
              AND (if the DDD modeler is enabled) deviations from domain-model.md
                  are listed (or explicitly none)
-             AND agent-logs/03-developer.md exists
+             AND agent-logs/03-developer.md exists (plus a part log for each
+                 continuation); dev-report.md is the last part's
 Step 4 → 5: arch-review.md exists with verdict AND test-report.md exists with verdict
              AND (if bugs found → bug fix loop completed, all bugs resolved)
              AND (if the DDD modeler is enabled) ddd-review.md exists with a verdict

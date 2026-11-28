@@ -1,0 +1,68 @@
+# Pipeline config for this repo (the agent-sdlc-pipeline plugin itself).
+# See agent-sdlc-pipeline/pipeline.example.toml for every key.
+
+[project]
+name = "agent-sdlc-pipeline"
+run_dir = ".scratch"
+# GitHub issues are keyed GH-<number> in branches, run dirs and commits.
+task_pattern = "GH-\\d+"
+
+# GitHub issues, read and updated with the `gh` CLI (token from GITHUB_TOKEN).
+# There is no REST base or token file: agents use `gh issue view <n>`,
+# `gh issue comment <n>` and `gh issue create` instead of curl.
+[project.tickets]
+api_base = ""
+token_file = ""
+auth_header = "Bearer"
+
+[project.stack]
+backend = "Python 3.11+ stdlib-only CLI toolkit (agent-sdlc-pipeline/agent-pipeline/lib/agentpipeline), plus Markdown agent and skill definitions"
+frontend = "Static dashboard, no build step (agent-sdlc-pipeline/agent-pipeline/web)"
+test_command = "python3 -m unittest discover -s agent-sdlc-pipeline/agent-pipeline/tests -t agent-sdlc-pipeline/agent-pipeline -q"
+# {paths} are dotted test modules, e.g. tests.test_config, run from agent-sdlc-pipeline/agent-pipeline
+test_affected_command = "cd agent-sdlc-pipeline/agent-pipeline && python3 -m unittest -q {paths}"
+run_command = "agent-sdlc-pipeline/agent-pipeline/bin/pipeline"
+
+[project.models]
+architect = "opus"
+developer = "opus"
+manual_tester = "sonnet"
+product_owner = "haiku"
+uxdesigner = "haiku"
+ddd_modeler = "haiku"
+automation_tester = "haiku"
+memory_retrieval = "haiku"
+
+[project.design]
+url = ""
+
+[project.checklist]
+dod_items = [
+  "README.md and agent-sdlc-pipeline/agent-pipeline/README.md document any new command or config key",
+  "pipeline.example.toml (both copies) documents any new config key",
+  "Bump agent-sdlc-pipeline/.claude-plugin/plugin.json version when agent or skill behaviour changes",
+]
+
+[[steps]]
+name = "Spec"
+artifact = "spec.md"
+
+[[steps]]
+name = "Design"
+artifact = "design.md"
+
+[[steps]]
+name = "Domain model"
+artifact = "domain-model.md"
+
+[[steps]]
+name = "Implementation"
+artifact = "dev-report.md"
+
+[[steps]]
+name = "Review"
+artifact = "arch-review.md"
+
+[[steps]]
+name = "Test"
+artifact = "test-report.md"

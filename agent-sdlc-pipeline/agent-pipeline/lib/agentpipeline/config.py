@@ -26,6 +26,22 @@ DEFAULT_STEPS = [
 ]
 
 
+DEFAULT_DEVELOPER_TURNS = 35
+DEFAULT_DEVELOPER_CONTINUATIONS = 4
+
+
+class ConfigError(ValueError):
+    """A pipeline.toml value is present but unusable."""
+
+
+def _int_setting(table: dict, key: str, default: int, minimum: int) -> int:
+    value = table.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ConfigError(f"[project.budgets] {key} must be an integer "
+                          f">= {minimum}, got {value!r}")
+    return value
+
+
 @dataclasses.dataclass
 class Config:
     root: Path                      # project root (dir holding pipeline.toml)
@@ -38,6 +54,8 @@ class Config:
     memory_dir: Path                # cross-run agent memory, if the project keeps one
     task_pattern: str               # regex matching this project's issue keys
     port: int
+    developer_turns: int = DEFAULT_DEVELOPER_TURNS
+    developer_continuations: int = DEFAULT_DEVELOPER_CONTINUATIONS
 
     def get(self, key: str) -> str:
         """Flat lookup for the shell scripts (`pipeline config --get run_dir`)."""
@@ -47,6 +65,8 @@ class Config:
             "memory_dir": str(self.memory_dir), "port": str(self.port),
             "task_pattern": self.task_pattern,
             "slug": self.slug,
+            "developer_turns": str(self.developer_turns),
+            "developer_continuations": str(self.developer_continuations),
         }
         if key not in values:
             raise KeyError(f"unknown config key {key!r}; "
@@ -55,8 +75,13 @@ class Config:
 
     @property
     def slug(self) -> str:
-        """Claude Code's on-disk slug for a project path."""
-        return str(self.root).replace("/", "-").replace(".", "-")
+        """Claude Code's on-disk slug for this project's root."""
+        return project_slug(self.root)
+
+
+def project_slug(path: Path) -> str:
+    """Claude Code's on-disk slug for a project path."""
+    return str(path).replace("/", "-").replace(".", "-")
 
 
 def find_config(start: Path | None = None) -> Path | None:
@@ -85,6 +110,14 @@ def load(start: Path | None = None) -> Config:
     transcripts = data.get("transcripts", {})
     web = data.get("web", {})
 
+    budgets = project.get("budgets", {})
+    if not isinstance(budgets, dict):
+        raise ConfigError(f"[project.budgets] must be a table, got {budgets!r}")
+    developer_turns = _int_setting(
+        budgets, "developer_turns", DEFAULT_DEVELOPER_TURNS, 5)
+    developer_continuations = _int_setting(
+        budgets, "developer_continuations", DEFAULT_DEVELOPER_CONTINUATIONS, 0)
+
     def expand(p: str) -> Path:
         return Path(os.path.expanduser(os.path.expandvars(p)))
 
@@ -99,4 +132,6 @@ def load(start: Path | None = None) -> Config:
         memory_dir=root / project.get("memory_dir", "memory"),
         task_pattern=project.get("task_pattern", ""),
         port=int(web.get("port", 7391)),
+        developer_turns=developer_turns,
+        developer_continuations=developer_continuations,
     )
