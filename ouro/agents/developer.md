@@ -185,7 +185,7 @@ When the tester agent files bugs:
 
 The budget N comes from the dispatch prompt only. Count your own
 tool-using responses (each response that calls a tool is one turn). That is
-the budget unit; it is not the TURNS column of `pipeline usage`, which counts
+the budget unit; it is not the TURNS column of `ouro usage`, which counts
 every API message, including ones that call no tool.
 
 - At 80% of N (`ceil(0.8 * N)`), finish the current change, run the affected

@@ -432,8 +432,8 @@ it, and any deviation must be deliberate and reported, not silent. Tell it to
 start from the file map in `design.md` and to report test output quietly
 (Run Economy rule 7).
 
-Before the dispatch, read the budget: `pipeline config --get developer_turns`
-and `pipeline config --get developer_continuations`. Put "Turn budget: N" in the
+Before the dispatch, read the budget: `ouro config --get developer_turns`
+and `ouro config --get developer_continuations`. Put "Turn budget: N" in the
 dispatch prompt (N = developer_turns).
 
 If Step 2b ran, also pass `domain-model.md`. It is binding in the same way: the developer uses its names, boundaries and aggregate rules, and reports every deviation from it with a reason. Add to the Gate below: **Deviations from `domain-model.md` listed with justification (or an explicit "none")**.
@@ -875,7 +875,7 @@ Economy rule 3). Example:
 **Status update**: Write `pipeline-status.md` — set Step 8 to `🔄 In Progress`.
 
 Before invoking the reflection skill, from the ticket's worktree, run
-`pipeline usage --json --task <KEY>` and
+`ouro usage --json --task <KEY>` and
 `git diff --shortstat $(git merge-base HEAD <default-branch>)` as described in
 `skills/reflection/SKILL.md`, so the episode gets its `usage` block.
 

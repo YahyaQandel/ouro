@@ -111,7 +111,7 @@ usage:                       # optional; older episodes omit it
   most_expensive_agent: {label: "developer", weighted: 1600000.0}
   change_size: {files: 14, insertions: 1100, deletions: 300, base: "merge-base with default branch"}
   weighted_per_changed_line: 2285.7   # omit when insertions + deletions == 0
-# when `pipeline usage` fails or finds nothing:
+# when `ouro usage` fails or finds nothing:
 # usage:
 #   available: false
 #   reason: "no transcripts found"
@@ -144,7 +144,7 @@ strategy_update:
 timestamp: "2026-08-31T12:00:00Z"
 ```
 
-The `usage` block comes from `pipeline usage --json --task <KEY>` (totals and
+The `usage` block comes from `ouro usage --json --task <KEY>` (totals and
 `most_expensive`) and `git diff --shortstat $(git merge-base HEAD <default-branch>)`
 (empty output means all zeros and no per-line figure). It holds only numbers
 and agent labels: no paths, no transcript text. `memory/metrics.yaml` is not

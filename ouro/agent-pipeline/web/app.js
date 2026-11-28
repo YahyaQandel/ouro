@@ -543,7 +543,7 @@ $("brief").onclick = async () => {
   $("d-state").className = "state";
   $("d-meta").textContent = "";
   $("d-tools").textContent = "";
-  $("d-hint").textContent = "paste into a fresh session, or run: pipeline resume " + b.key;
+  $("d-hint").textContent = "paste into a fresh session, or run: ouro resume " + b.key;
   $("pane-dispatch").innerHTML = md(b.brief);
   $("pane-activity").innerHTML = `<div class="empty">Not an agent.</div>`;
   $("pane-report").innerHTML = `<div class="empty">Not an agent.</div>`;

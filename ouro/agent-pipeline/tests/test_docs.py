@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[2]
-USAGE_CMD = "pipeline usage --json --task <KEY>"
+USAGE_CMD = "ouro usage --json --task <KEY>"
 DIFF_CMD = "git diff --shortstat $(git merge-base HEAD <default-branch>)"
 
 
@@ -40,7 +40,7 @@ class Docs(unittest.TestCase):
         section = dev[dev.index("\n### Turn Budget and PARTIAL") + 1:]
         section = " ".join(section[:section.index("\n### ", 5)].split())
         self.assertIn("not the TURNS column", section)
-        self.assertIn("pipeline usage", section)
+        self.assertIn("ouro usage", section)
 
     def test_readme_lists_output_column_and_flag_positions(self):
         readme = " ".join((PLUGIN / "agent-pipeline" / "README.md").read_text().split())

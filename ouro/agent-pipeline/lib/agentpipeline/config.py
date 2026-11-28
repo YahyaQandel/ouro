@@ -58,7 +58,7 @@ class Config:
     developer_continuations: int = DEFAULT_DEVELOPER_CONTINUATIONS
 
     def get(self, key: str) -> str:
-        """Flat lookup for the shell scripts (`pipeline config --get run_dir`)."""
+        """Flat lookup for the shell scripts (`ouro config --get run_dir`)."""
         values = {
             "root": str(self.root), "name": self.name,
             "run_dir": str(self.run_dir), "status_file": self.status_file,

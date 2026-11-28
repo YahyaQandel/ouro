@@ -37,7 +37,7 @@ def seed_real_shaped(env):
     env.agent("s1", "a", [D(text=f"Ticket GH-25. Working tree: /home/{SENTINEL}/wt",
                             agent_id="a", ts="2026-01-01T10:00:00Z"),
                           A("m1", U(10, 20, 30, 40))],
-              agent_type="agent-sdlc-pipeline:developer")
+              agent_type="ouro:developer")
     env.agent("s1", "b", [D(text=f"# Review /home/{SENTINEL}/wt", agent_id="b",
                             ts="2026-01-01T11:00:00Z"),
                           A("m2", U(1, 2, 3, 4))])

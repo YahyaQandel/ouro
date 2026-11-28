@@ -12,9 +12,9 @@ set -uo pipefail
 BIN="$(cd "$(dirname "$0")" && pwd)"
 # Project paths come from the project's pipeline.toml via the shared config
 # resolver, so this script carries no project-specific paths of its own.
-SCRATCH="$("$BIN/pipeline" config --get run_dir)"
-MEMORY="$("$BIN/pipeline" config --get memory_dir)"
-PROJECT_NAME="$("$BIN/pipeline" config --get name)"
+SCRATCH="$("$BIN/ouro" config --get run_dir)"
+MEMORY="$("$BIN/ouro" config --get memory_dir)"
+PROJECT_NAME="$("$BIN/ouro" config --get name)"
 
 # Colors
 BOLD='\033[1m'

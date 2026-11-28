@@ -1,4 +1,4 @@
-"""Token usage per agent: `pipeline usage`.
+"""Token usage per agent: `ouro usage`.
 
 Streams subagent transcripts once, counting each API message a single time
 (Claude Code writes one message over several lines, all sharing `message.id`).

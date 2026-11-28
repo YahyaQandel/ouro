@@ -25,7 +25,7 @@
 --   osascript <toolkit>/bin/pipeline-dashboard.applescript <slug>     # a specific run
 --   osascript <toolkit>/bin/pipeline-dashboard.applescript <slug> <project-dir>
 --
--- Prefer the browser dashboard? Run `pipeline web` instead.
+-- Prefer the browser dashboard? Run `ouro web` instead.
 
 on run argv
     set monitorFlag to "--clean"
