@@ -1,6 +1,6 @@
-"""End-to-end CLI tests for `pipeline usage` and the developer budget keys.
+"""End-to-end CLI tests for `ouro usage` and the developer budget keys.
 
-Each test runs the real entrypoint (bin/pipeline) in a subprocess, from inside
+Each test runs the real entrypoint (bin/ouro) in a subprocess, from inside
 a temp project, with a temp HOME and CLAUDE_CONFIG_DIR. Transcripts are
 hand-made and invented; no real transcript content is used anywhere.
 
@@ -156,17 +156,17 @@ class E2E(unittest.TestCase):
             turn("m1", "2026-01-01T10:00:01Z", 100, 1000, 8, 2),  # streamed repeat
             tool_result(4000),
             turn("m2", "2026-01-01T10:00:03Z", 52, 2000, 0, 20),
-        ], cfg=cfg, meta="agent-sdlc-pipeline:developer")
+        ], cfg=cfg, meta="ouro:developer")
         self.agent(s, "bbb222", [
             user_dispatch("You are the developer agent for GH-25, part 2.",
                           "bbb222", s, "2026-01-01T11:00:00Z"),
             turn("m3", "2026-01-01T11:00:01Z", 10, 500, 0, 5),
-        ], cfg=cfg, meta="agent-sdlc-pipeline:developer")
+        ], cfg=cfg, meta="ouro:developer")
         self.agent(s, "ccc333", [
             user_dispatch("Review GH-25.", "ccc333", s,
                           "2026-01-01T12:00:00Z"),
             turn("m4", "2026-01-01T12:00:01Z", 5, 0, 0, 1),
-        ], cfg=cfg, meta="agent-sdlc-pipeline:tester")
+        ], cfg=cfg, meta="ouro:tester")
 
     def assert_gh25_json(self, data):
         self.assertEqual(data["task"], "GH-25")
@@ -231,7 +231,7 @@ class Selection(E2E):
             user_dispatch("Unrelated follow-up for GH-26.", "ddd444", "sess-2",
                           "2026-01-02T09:00:00Z"),
             turn("z1", "2026-01-02T09:00:01Z", 7, 0, 0, 3),
-        ], meta="agent-sdlc-pipeline:tester")
+        ], meta="ouro:tester")
         res = self.pipeline("usage", "--session", "sess-2", "--json")
         self.assertEqual(res.returncode, 0, res.stderr)
         data = json.loads(res.stdout)
@@ -386,7 +386,7 @@ class Edge(E2E):
             user_dispatch("You are the developer agent for GH-25.", "aaa111",
                           "sess-1", "2026-01-01T10:00:00Z"),
             turn("m1", "2026-01-01T10:00:01Z", 100, 0, 0, 10),
-        ], meta="agent-sdlc-pipeline:developer",
+        ], meta="ouro:developer",
             raw_tail='{"type": "assistant", "message": {"id": "m9", ')
         res = self.pipeline("--task", "GH-25", "usage", "--json")
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -402,12 +402,12 @@ class Edge(E2E):
             user_dispatch("You are the developer agent for GH-25.", "aaa111",
                           "sess-1", "2026-01-01T10:00:00Z"),
             turn("m1", "2026-01-01T10:00:01Z", 999_000, 0, 0, 0),
-        ], meta="agent-sdlc-pipeline:developer")
+        ], meta="ouro:developer")
         self.agent("sess-1", "bbb222", [
             user_dispatch("You are the developer agent for GH-25, part 2.",
                           "bbb222", "sess-1", "2026-01-01T11:00:00Z"),
             turn("m2", "2026-01-01T11:00:01Z", 999_999, 0, 0, 0),
-        ], meta="agent-sdlc-pipeline:developer")
+        ], meta="ouro:developer")
         res = self.pipeline("--task", "GH-25", "usage")
         self.assertEqual(res.returncode, 0, res.stderr)
         _, rows, _ = parse_table(res.stdout)
@@ -419,7 +419,7 @@ class Edge(E2E):
         self.agent("sess-1", "aaa111", [
             user_dispatch("You are the developer agent for GH-25.", "aaa111",
                           "sess-1", "2026-01-01T10:00:00Z"),
-        ], meta="agent-sdlc-pipeline:tester")
+        ], meta="ouro:tester")
         res = self.pipeline("--task", "GH-25", "usage")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertNoTraceback(res)

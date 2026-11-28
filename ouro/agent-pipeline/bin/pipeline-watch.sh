@@ -33,7 +33,7 @@ set -uo pipefail
 BIN="$(cd "$(dirname "$0")" && pwd)"
 # Project paths come from the project's pipeline.toml via the shared config
 # resolver, so this script carries no project-specific paths of its own.
-SCRATCH="$("$BIN/pipeline" config --get run_dir)"
+SCRATCH="$("$BIN/ouro" config --get run_dir)"
 
 MAX_LINES="${WATCH_MAX_LINES:-60}"
 INTERVAL="${WATCH_INTERVAL:-2}"

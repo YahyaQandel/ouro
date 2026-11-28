@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="agent-sdlc-pipeline/assets/logo/lockup-horizontal.svg">
-    <img alt="Ouro" src="agent-sdlc-pipeline/assets/logo/lockup-horizontal-on-light.svg" width="400">
+    <source media="(prefers-color-scheme: dark)" srcset="ouro/assets/logo/lockup-horizontal.svg">
+    <img alt="Ouro" src="ouro/assets/logo/lockup-horizontal-on-light.svg" width="400">
   </picture>
 </p>
 
 # Ouro
 
-**Ship tickets, not prompts.** Ouro is a multi-agent delivery pipeline for Claude Code (installed as the `agent-sdlc-pipeline` plugin). Hand it a ticket ID and get back a reviewed, tested pull request. Specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
+**Ship tickets, not prompts.** Ouro is a multi-agent delivery pipeline for Claude Code (installed as the `ouro` plugin). Hand it a ticket ID and get back a reviewed, tested pull request. Specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
 
 - **Ticket to PR, hands-off.** One command drives the full flow, with a bug-fix loop between testers and developer.
 - **Quality gates built in.** Architecture design before code, conformance review after, manual and Playwright tests, an independent PR review.
@@ -66,7 +66,7 @@ sequenceDiagram
 
 ```bash
 claude plugin marketplace add ~/code/claude-plugins
-claude plugin install agent-sdlc-pipeline
+claude plugin install ouro
 ```
 
 ## Per-project setup
@@ -98,7 +98,7 @@ a specific project's values.
 
 or drive it step by step with `@product-owner`, `@developer`, etc.
 
-`pipeline web` starts the live dashboard (see `agent-sdlc-pipeline/agent-pipeline/README.md`
+`ouro web` starts the live dashboard (see `ouro/agent-pipeline/README.md`
 for the full toolkit CLI).
 
 ## Keeping runs cheap
@@ -122,7 +122,7 @@ cuts it by default; five levers are yours:
   of it, writes `dev-progress.md` and reports `PARTIAL`. A fresh developer
   continues from that file; after the allowed continuations the run halts and
   asks you. `0` continuations halts on the first `PARTIAL`.
-- **See where tokens go.** `pipeline usage [--task KEY] [--session ID] [--json]`
+- **See where tokens go.** `ouro usage [--task KEY] [--session ID] [--json]`
   prints turns, context size, tool output and a weighted cost figure per agent
   (a relative figure, not billing). See `agent-pipeline/README.md`.
 
@@ -133,7 +133,7 @@ failed, at most twice.
 
 ## What's generic vs. what you fill in
 
-- `agent-sdlc-pipeline/agent-pipeline/` (the dashboard/CLI toolkit) and most skills
+- `ouro/agent-pipeline/` (the dashboard/CLI toolkit) and most skills
   (`grilling`, `code-review`, `diagnosing-bugs`, `tdd`, `domain-driven-design`, `to-spec`,
   `to-tickets`, `memory-retrieval`, `handoff`, `reflection`) are fully
   generic — no project-specific facts baked in.

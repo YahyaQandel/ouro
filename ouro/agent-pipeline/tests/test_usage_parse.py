@@ -64,7 +64,7 @@ class Parse(unittest.TestCase):
 
     def test_label_from_meta_strips_plugin_prefix(self):
         write_jsonl(self.path, [D(text="Ticket GH-1. Working tree: /home/x")])
-        write_meta(self.path, "agent-sdlc-pipeline:architect-reviewer")
+        write_meta(self.path, "ouro:architect-reviewer")
         self.assertEqual(usage.parse_file(self.path).label, "architect-reviewer")
 
     def test_label_from_meta_without_prefix(self):

@@ -1,4 +1,4 @@
-"""Terminal front-end: `pipeline agents|show|follow|web|runs`."""
+"""Terminal front-end: `ouro agents|show|follow|web|runs`."""
 
 from __future__ import annotations
 
@@ -54,14 +54,14 @@ def cmd_agents(cfg, args):
         state = f"{GREEN}live{RESET}   " if a.live else f"{DIM}done{RESET}   "
         print(f"{a.start:<9}{a.end:<9}{a.id[:8]:<9}{label:<32}"
               f"{a.messages:>5}{len(a.tools):>6}  {state}{((a.tools[-1].name + ': ' + a.tools[-1].summary) if a.tools else '-')[:58]}")
-    print(f"\n{DIM}Detail: pipeline show <id|name>   ·   Dashboard: pipeline web{RESET}")
+    print(f"\n{DIM}Detail: ouro show <id|name>   ·   Dashboard: ouro web{RESET}")
 
 
 def cmd_show(cfg, args):
     agents, _ = _agents(cfg, args)
     a = transcripts.find(agents, args.agent)
     if not a:
-        sys.exit(f"No agent matching {args.agent!r}. Try: pipeline agents")
+        sys.exit(f"No agent matching {args.agent!r}. Try: ouro agents")
     print(f"{BOLD}{CYAN}{a.role}{RESET} {DIM}({a.id}){RESET}")
     print(f"{DIM}{a.path}{RESET}\n")
     print(f"{BOLD}{YELLOW}━━━ DISPATCH (parent → {a.role}) ━━━{RESET}\n")
@@ -115,13 +115,13 @@ def cmd_tasks(cfg, args):
             if live else f"{DIM}idle{RESET}"
         print(f"{t.key:<10}{(t.run.name if t.run else '—'):<36}"
               f"{len(t.sessions):>5}{len(agents):>7}  {state}")
-    print(f"\n{DIM}Brief for a fresh session: pipeline resume <TASK>{RESET}")
+    print(f"\n{DIM}Brief for a fresh session: ouro resume <TASK>{RESET}")
 
 
 def cmd_resume(cfg, args):
     t = tasks_mod.resolve(cfg, args.task_key)
     if not t:
-        sys.exit(f"No task matching {args.task_key!r}. Try: pipeline tasks")
+        sys.exit(f"No task matching {args.task_key!r}. Try: ouro tasks")
     text = resume_mod.brief(cfg, t)
     if args.write and t.run:
         out = t.run / "resume-brief.md"
@@ -163,7 +163,7 @@ def cmd_web(cfg, args):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="pipeline",
+    p = argparse.ArgumentParser(prog="ouro",
                                 description="Inspect agent-pipeline runs "
                                             "(generic; configured by pipeline.toml)")
     p.add_argument("--task", help="task key, e.g. ABC-123 (default: most recent)")

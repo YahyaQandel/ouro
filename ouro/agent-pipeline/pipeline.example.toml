@@ -22,7 +22,7 @@ ignore_dirs = ["screenshots"]
 
 # Regex matching this project's issue keys. This is the join: a run directory
 # and the sessions that worked it are grouped under the key found in each, so
-# `pipeline resume <KEY>` can summarise a task that spanned several sessions.
+# `ouro resume <KEY>` can summarise a task that spanned several sessions.
 # Default: [A-Z][A-Z0-9]{1,9}-\d+  (matches JIRA-style keys such as ABC-123)
 task_pattern = "[A-Z][A-Z0-9]{1,9}-\\d+"
 

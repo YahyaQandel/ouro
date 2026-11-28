@@ -32,7 +32,7 @@ often has sessions in more than one. All are searched and merged.
 
 ```bash
 # once, from anywhere
-ln -s /path/to/agent-pipeline/bin/pipeline ~/bin/pipeline
+ln -s /path/to/agent-pipeline/bin/ouro ~/bin/ouro
 
 # per project
 cp /path/to/agent-pipeline/pipeline.example.toml <project>/pipeline.toml
@@ -47,26 +47,26 @@ project. A project with no `pipeline.toml` still works on generic defaults.
 
 ```bash
 pipeline                 # agents for the current task, nested as a tree
-pipeline tasks           # every task, with its run and sessions
-pipeline resume PT-185   # summarised brief for continuing a task
-pipeline show <id|name>  # dispatch prompt + report for one agent
-pipeline show dev -t     # ...plus its full tool timeline
-pipeline follow          # stream the active agent's activity
-pipeline web             # live dashboard in a browser
-pipeline usage           # token usage per agent for the task (table)
-pipeline usage --json    # same, machine-readable (--task KEY, --session ID)
-pipeline config          # resolved config (what the shell scripts read)
+ouro tasks           # every task, with its run and sessions
+ouro resume PT-185   # summarised brief for continuing a task
+ouro show <id|name>  # dispatch prompt + report for one agent
+ouro show dev -t     # ...plus its full tool timeline
+ouro follow          # stream the active agent's activity
+ouro web             # live dashboard in a browser
+ouro usage           # token usage per agent for the task (table)
+ouro usage --json    # same, machine-readable (--task KEY, --session ID)
+ouro config          # resolved config (what the shell scripts read)
 ```
 
 `--task PT-185` pins one task; without it, the most recently active one wins.
 Give `--task` and `--session` before the subcommand (`pipeline --task PT-185
-agents`); `pipeline usage` also accepts them after it
-(`pipeline usage --json --task PT-185`). From a git worktree, sessions started
+agents`); `ouro usage` also accepts them after it
+(`ouro usage --json --task PT-185`). From a git worktree, sessions started
 in the main checkout are found too.
 
 ### Token usage
 
-`pipeline usage` sums, per agent, the unique API messages in the subagent
+`ouro usage` sums, per agent, the unique API messages in the subagent
 transcripts (one message spans several transcript lines; each is counted once
 by `message.id`). A task's usage covers every session joined to its key.
 `--session` wins over `--task`. Columns: turns, context size per turn (first,
@@ -86,7 +86,7 @@ transcript text. Repeated roles are numbered (`developer`, `developer #2`).
 `[project.budgets]` in `pipeline.toml`: `developer_turns` (integer >= 5,
 default 35) and `developer_continuations` (integer >= 0, default 4). A bad value
 stops every command with a message naming the key. Read them with
-`pipeline config --get developer_turns`.
+`ouro config --get developer_turns`.
 
 ## The task key is the join
 
@@ -106,20 +106,20 @@ repoints agents, artifacts and steps together.
 
 ## Continuing a task in a new session
 
-A long session eventually has to be abandoned. `pipeline resume <KEY>` prints
+A long session eventually has to be abandoned. `ouro resume <KEY>` prints
 a brief for the next one: run directory and branch, step states, **each
 agent's own report back**, the files actually edited, what is still in flight,
 and which step comes next. The reports are the summary -- they were written by
 their authors at the end of their own work, so nothing is re-derived.
 
 ```bash
-pipeline resume PT-185            # print it
-pipeline resume PT-185 --write    # save to <run>/resume-brief.md
+ouro resume PT-185            # print it
+ouro resume PT-185 --write    # save to <run>/resume-brief.md
 ```
 
 In the dashboard, the **Resume brief** button renders the same thing.
 
-`pipeline web` serves a read-only dashboard on loopback: step bar, agent tree
+`ouro web` serves a read-only dashboard on loopback: step bar, agent tree
 with live state, artifacts, and per-agent Dispatch / Activity / Report tabs.
 It updates over SSE — no reload. You keep driving the pipeline from Claude
 Code; this only watches.
@@ -127,7 +127,7 @@ Code; this only watches.
 ## Layout
 
 ```
-bin/pipeline                     entrypoint (python3, stdlib only)
+bin/ouro                         entrypoint (python3, stdlib only; bin/pipeline is an alias)
 bin/pipeline-monitor.sh          terminal pane: run status + artifacts
 bin/pipeline-watch.sh            terminal pane: artifact contents as written
 bin/pipeline-dashboard.applescript   iTerm2 3-pane layout
@@ -142,7 +142,7 @@ lib/agentpipeline/cli.py         terminal front-end
 web/                             dashboard front-end (no build step)
 ```
 
-The shell scripts hold no project paths either — they read `pipeline config
+The shell scripts hold no project paths either — they read `ouro config
 --get run_dir` / `--get memory_dir`, so `pipeline.toml` stays the single
 source of truth.
 
