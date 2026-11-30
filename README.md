@@ -62,10 +62,72 @@ sequenceDiagram
     O->>U: pull request, reviewed
 ```
 
+## What's inside
+
+Claude Code loads only `ouro/` as the plugin. The rest of the repo is the
+marketplace entry and Ouro's own dogfooding files.
+
+```mermaid
+flowchart LR
+    subgraph PLUGIN["ouro/ (the plugin)"]
+        direction TB
+        subgraph AG["agents/"]
+            ORC[orchestrator]
+            PO[product-owner]
+            UX[uxdesigner]
+            ARC[architect-reviewer]
+            DDD[ddd-modeler]
+            DEV[developer]
+            MT[manual-tester]
+            AT[automation-tester]
+        end
+        subgraph SK["skills/"]
+            S_ORC[memory-retrieval · reflection<br/>task-checklist · code-review · handoff]
+            S_PO[grilling]
+            S_DEV[project-conventions · run-project]
+            S_DDD[domain-driven-design]
+            S_FREE[tdd · diagnosing-bugs<br/>to-spec · to-tickets]
+        end
+        TK[agent-pipeline/<br/>ouro CLI + live dashboard]
+        EX[pipeline.example.toml]
+    end
+
+    subgraph PROJ["your project"]
+        CFG[pipeline.toml]
+        MEM[memory/<br/>episodes · observations<br/>lessons · strategies · metrics]
+        RUN[.scratch/&lt;run&gt;/<br/>spec · design · dev-report<br/>reviews · test-report]
+    end
+
+    ORC --> PO & ARC & DDD & DEV & MT & AT
+    PO --> UX
+    ORC -.uses.-> S_ORC
+    PO -.uses.-> S_PO
+    DEV & ARC & MT -.uses.-> S_DEV
+    DDD -.uses.-> S_DDD
+    EX -.copy to.-> CFG
+    CFG --> ORC
+    S_ORC <--> MEM
+    AG --> RUN
+    TK --> RUN
+```
+
+- **agents/**: the orchestrator dispatches every other agent; only the
+  product owner dispatches the UX designer.
+- **skills/**: loaded by the agents shown. `tdd`, `diagnosing-bugs`,
+  `to-spec` and `to-tickets` are standalone; invoke them yourself.
+- **agent-pipeline/**: Python stdlib CLI (`ouro`, `pipeline`) and the
+  read-only dashboard that tracks each run.
+- **memory/** (per project): `reflection` writes an episode after each run;
+  an observation seen in 3+ episodes becomes a lesson. `memory-retrieval`
+  reads it all at the start of the next run.
+- **Repo root**: `.claude-plugin/marketplace.json` (registers the plugin),
+  `pipeline.toml` and `memory/` (Ouro running on itself), `docs/` (original
+  design and plan).
+
 ## Install
 
 ```bash
-claude plugin marketplace add ~/code/claude-plugins
+claude plugin marketplace add <path-to-this-repo>
 claude plugin install ouro
 ```
 
