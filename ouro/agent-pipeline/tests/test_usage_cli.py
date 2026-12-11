@@ -44,6 +44,18 @@ def seed_real_shaped(env):
 
 
 class UsageCli(unittest.TestCase):
+    def test_empty_session_or_task_is_an_error(self):
+        env = Env(self)
+        seed(env)
+        for flag in ("--session", "--task"):
+            for argv in ((flag, "", "usage"), ("usage", flag, ""),
+                         (flag, "", "agents"), (flag, "", "tasks")):
+                with self.subTest(argv=argv), \
+                        self.assertRaises(SystemExit) as cm:
+                    run(env, *argv)
+                self.assertEqual(str(cm.exception),
+                                 f"{flag} must not be empty.")
+
     def test_no_transcripts_exits_naming_locations(self):
         env = Env(self)
         with self.assertRaises(SystemExit) as cm:
