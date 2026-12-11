@@ -39,6 +39,24 @@ def user_result_line(chars, as_list=False):
         {"type": "tool_result", "tool_use_id": "t", "content": content}]}}
 
 
+def tool_use_line(msg_id, tool_id, name, tool_input=None, usage=None):
+    """One transcript line of an assistant message holding one tool_use block."""
+    msg = {"id": msg_id, "role": "assistant", "content": [
+        {"type": "tool_use", "id": tool_id, "name": name,
+         "input": tool_input or {}}]}
+    if usage is not None:
+        msg["usage"] = usage
+    return {"type": "assistant", "timestamp": "2026-01-01T10:00:01Z",
+            "message": msg}
+
+
+def tool_result_line(tool_id, chars):
+    """The user line that returns `chars` characters for tool call `tool_id`."""
+    return {"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": tool_id,
+         "content": "x" * chars}]}}
+
+
 def write_jsonl(path, records, raw_tail=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as fh:

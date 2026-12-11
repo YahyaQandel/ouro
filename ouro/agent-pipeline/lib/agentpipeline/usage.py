@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,6 +19,47 @@ from . import locate, tasks as tasks_mod, transcripts
 # Input-token-equivalent weights: a relative cost figure, not billing.
 WEIGHTS = {"input": 1.0, "cache_read": 0.1, "cache_write": 1.25, "output": 5.0}
 TOOL_CHARS_PER_TOKEN = 4
+
+CATEGORIES = ("read", "search", "command", "edit", "other")
+_READ_TOOLS = {"Read", "NotebookRead"}
+_SEARCH_TOOLS = {"Grep", "Glob"}
+_EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+_READ_CMDS = {"cat", "head", "tail", "less", "more", "bat"}
+_SEARCH_CMDS = {"grep", "egrep", "fgrep", "rg", "ag", "find", "fd", "ls", "tree"}
+
+
+def _first_command(cmd: str) -> list[str]:
+    """Words of the first real command: skips `cd x &&` style prefixes."""
+    for seg in re.split(r"&&|\|\||;|\|", cmd):
+        words = seg.split()
+        if words and words[0] != "cd":
+            return words
+    return []
+
+
+def classify(name, tool_input=None) -> str:
+    """Category of one tool call: read, search, command, edit or other.
+
+    Looks at the tool name and, for Bash, only the first word(s) of the
+    command; never anything else in the input.
+    """
+    if name in _READ_TOOLS:
+        return "read"
+    if name in _SEARCH_TOOLS:
+        return "search"
+    if name in _EDIT_TOOLS:
+        return "edit"
+    if name == "Bash":
+        cmd = tool_input.get("command") if isinstance(tool_input, dict) else None
+        words = _first_command(cmd) if isinstance(cmd, str) else []
+        if words:
+            head = words[0].rsplit("/", 1)[-1]
+            if head in _READ_CMDS or (head == "sed" and "-n" in words[1:]):
+                return "read"
+            if head in _SEARCH_CMDS:
+                return "search"
+        return "command"
+    return "other"
 
 
 def weighted(u: dict) -> float:
@@ -48,6 +90,10 @@ class AgentUsage:
     cache_write: int = 0
     output: int = 0
     skipped_lines: int = 0
+    cat_chars: dict = dataclasses.field(
+        default_factory=lambda: dict.fromkeys(CATEGORIES, 0))
+    cat_calls: dict = dataclasses.field(
+        default_factory=lambda: dict.fromkeys(CATEGORIES, 0))
 
     @property
     def ctx_avg(self) -> int:
@@ -122,6 +168,7 @@ def parse_file(path: Path) -> AgentUsage:
     u = AgentUsage(agent_id=path.stem.removeprefix("agent-"), label="agent",
                    session=path.parent.parent.name)
     seen: set[str] = set()
+    tool_cat: dict[str, str] = {}
     first = True
     with open(path, errors="replace") as fh:
         for line in fh:
@@ -145,6 +192,16 @@ def parse_file(path: Path) -> AgentUsage:
                 u.session = rec.get("sessionId") or u.session
             kind = rec.get("type")
             if kind == "assistant":
+                # tool_use blocks can sit on any line of a message, so read
+                # them before the per-message dedupe below.
+                blocks = msg.get("content")
+                for b in blocks if isinstance(blocks, list) else []:
+                    if isinstance(b, dict) and b.get("type") == "tool_use":
+                        tid = b.get("id")
+                        if isinstance(tid, str) and tid not in tool_cat:
+                            cat = classify(b.get("name"), b.get("input"))
+                            u.cat_calls[cat] += 1
+                            tool_cat[tid] = cat
                 mid = msg.get("id") or rec.get("uuid")
                 if mid is None or mid in seen:
                     continue
@@ -168,7 +225,10 @@ def parse_file(path: Path) -> AgentUsage:
             elif kind == "user" and isinstance(msg.get("content"), list):
                 for b in msg["content"]:
                     if isinstance(b, dict) and b.get("type") == "tool_result":
-                        u.tool_chars += _result_chars(b)
+                        n = _result_chars(b)
+                        u.tool_chars += n
+                        cat = tool_cat.get(b.get("tool_use_id"), "other")
+                        u.cat_chars[cat] += n
     return u
 
 
@@ -209,12 +269,27 @@ def agent_files(sessions: list[Path]) -> list[Path]:
     return list(best.values())
 
 
+def categories(rows: list[AgentUsage]) -> dict:
+    """Per-category approx tokens, calls and share of tool output for `rows`."""
+    chars = {c: sum(r.cat_chars[c] for r in rows) for c in CATEGORIES}
+    calls = {c: sum(r.cat_calls[c] for r in rows) for c in CATEGORIES}
+    return _breakdown(chars, calls)
+
+
+def _breakdown(chars: dict, calls: dict) -> dict:
+    total = sum(chars.values())
+    return {c: {"tokens": chars[c] // TOOL_CHARS_PER_TOKEN, "calls": calls[c],
+                "share": round(chars[c] / total, 3) if total else 0.0}
+            for c in CATEGORIES}
+
+
 def _sum(rows: list[AgentUsage]) -> dict:
     t = {k: sum(getattr(r, k) for r in rows)
          for k in ("turns", "tool_out", "input", "cache_read", "cache_write", "output")}
     t["total_tokens"] = (t["input"] + t["cache_read"] + t["cache_write"]
                          + t["output"])
     t["weighted"] = weighted(t)
+    t["categories"] = categories(rows)
     top = max(rows, key=lambda r: r.weighted, default=None)
     t["most_expensive"] = ({"label": top.label, "weighted": round(top.weighted, 1)}
                            if top else None)
@@ -243,11 +318,13 @@ def to_json(rep: Report) -> dict:
             "cache_read": r.cache_read, "cache_write": r.cache_write,
             "output": r.output, "total_tokens": r.total_tokens,
             "weighted": round(r.weighted, 1), "skipped_lines": r.skipped_lines,
+            "categories": _breakdown(r.cat_chars, r.cat_calls),
         })
     totals = dict(rep.totals)
     totals["weighted"] = round(totals["weighted"], 1)
     return {"task": rep.key, "sessions": rep.sessions, "weights": WEIGHTS,
             "tool_out_unit": "approx_tokens_chars_div_4",
+            "category_share_of": "tool_output",
             "agents": agents, "totals": totals}
 
 
@@ -276,9 +353,31 @@ def render_table(rep: Report, dim: str = "", bold: str = "", reset: str = "") ->
 
     lines = [bold + fmt(heads) + reset, *(fmt(r) for r in body[:-1]),
              dim + fmt(body[-1]) + reset, ""]
+    lines.extend(_render_categories(rep, bold, reset))
+    lines.append("")
     lines.append(f"{dim}weighted = input*1 + cache read*0.1 + cache write*1.25 + "
                  f"output*5, in input-token equivalents; a relative figure, not "
                  f"billing.{reset}")
     lines.append(f"{dim}Tool out is approximate (characters / 4). Live agents may "
                  f"lag by the turn in flight.{reset}")
     return "\n".join(lines)
+
+
+def _render_categories(rep: Report, bold: str, reset: str) -> list[str]:
+    """Share of tool output by category, per agent and for the whole run."""
+    heads = ["TOOL OUTPUT SHARE", *(c.upper() for c in CATEGORIES)]
+    rows = [("  " + r.label, _breakdown(r.cat_chars, r.cat_calls))
+            for r in rep.agents]
+    rows.append(("  TOTAL", rep.totals["categories"]))
+    body = []
+    for label, b in rows:
+        has = any(x["share"] for x in b.values())
+        body.append([label, *(f"{b[c]['share'] * 100:.0f}%" if has else "-"
+                              for c in CATEGORIES)])
+    widths = [max(len(r[i]) for r in [heads, *body]) for i in range(len(heads))]
+
+    def fmt(row):
+        return row[0].ljust(widths[0]) + "".join(
+            "  " + c.rjust(w) for c, w in zip(row[1:], widths[1:]))
+
+    return [bold + fmt(heads) + reset, *(fmt(r) for r in body)]

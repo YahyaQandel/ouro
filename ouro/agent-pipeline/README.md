@@ -81,6 +81,26 @@ A live agent's last line may be half-written and is skipped, so totals can lag
 by the turn in flight. Output holds numbers and agent labels only, never
 transcript text. Repeated roles are numbered (`developer`, `developer #2`).
 
+Below the table, a **TOOL OUTPUT SHARE** block shows what kind of work the tool
+output came from, per agent and for the whole run (`-` when an agent returned
+no tool output). Each tool call is classified by name, and for `Bash` by the
+first word of the command:
+
+| Category | Tool calls |
+|----------|------------|
+| read | `Read`; `cat`, `head`, `tail`, `sed -n` |
+| search | `Grep`, `Glob`; `grep`, `rg`, `find`, `ls` |
+| command | other `Bash` (builds, test runs, git) |
+| edit | `Edit`, `Write`, `MultiEdit`, `NotebookEdit` |
+| other | everything else, including MCP tools and results with no matching call |
+
+A share is that category's tool-result characters divided by all tool-result
+characters, so it is a share of tool output, not of all tokens. `--json` adds a
+`categories` object to every agent and to `totals`, each category holding
+`tokens` (approximate, characters / 4), `calls` and `share` (0 to 1).
+Only the tool name and the command's first word are inspected; no command or
+output text is kept.
+
 ### Budgets
 
 `[project.budgets]` in `pipeline.toml`: `developer_turns` (integer >= 5,
