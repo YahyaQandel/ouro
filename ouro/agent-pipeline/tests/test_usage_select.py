@@ -1,3 +1,4 @@
+import dataclasses
 import unittest
 
 from lib.agentpipeline import usage
@@ -43,21 +44,22 @@ class Select(unittest.TestCase):
     def test_unknown_session_exits(self):
         env = Env(self)
         env.agent("s1", "a", dev(1, "2026-01-01T10:00:00Z", "a"))
-        with self.assertRaises(SystemExit) as cm:
+        with self.assertRaises(usage.UsageError) as cm:
             usage.select(env.cfg, "zzz", None)
         self.assertIn("No session matching 'zzz'", str(cm.exception))
+        self.assertIn("Searched:", str(cm.exception))
 
     def test_unknown_task_exits(self):
         env = Env(self)
         env.agent("s1", "a", dev(1, "2026-01-01T10:00:00Z", "a"))
-        with self.assertRaises(SystemExit) as cm:
+        with self.assertRaises(usage.UsageError) as cm:
             usage.select(env.cfg, None, "GH-999")
         self.assertIn("GH-999", str(cm.exception))
 
     def test_task_without_sessions_exits_naming_task(self):
         env = Env(self)
         (env.root / ".scratch" / "GH-7-thing").mkdir(parents=True)
-        with self.assertRaises(SystemExit) as cm:
+        with self.assertRaises(usage.UsageError) as cm:
             usage.select(env.cfg, None, "GH-7")
         self.assertIn("GH-7", str(cm.exception))
 
@@ -66,6 +68,35 @@ class Select(unittest.TestCase):
         env.agent("s1", "a", dev(1, "2026-01-01T10:00:00Z", "a"))
         sel = usage.select(env.cfg, "s1", "GH-999")
         self.assertIsNone(sel.key)
+
+
+class Immutability(unittest.TestCase):
+    def _report(self):
+        env = Env(self)
+        env.agent("s1", "a", dev(5, "2026-01-01T10:00:00Z", "a1"))
+        env.agent("s1", "b", dev(7, "2026-01-01T11:00:00Z", "a2"))
+        return usage.collect(usage.select(env.cfg, None, "GH-25"))
+
+    def test_agent_usage_and_report_frozen(self):
+        rep = self._report()
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            rep.agents[0].label = "x"
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            rep.key = "x"
+
+    def test_totals_and_most_expensive_derived(self):
+        rep = self._report()
+        self.assertNotIn("totals", {f.name for f in dataclasses.fields(rep)})
+        self.assertEqual(rep.totals["input"], 12)
+        self.assertEqual(rep.most_expensive, rep.agents[1])
+        self.assertEqual(rep.totals["most_expensive"]["label"],
+                         rep.agents[1].label)
+
+    def test_totals_empty_report(self):
+        rep = usage.Report(None, [], [])
+        self.assertEqual(rep.totals["turns"], 0)
+        self.assertIsNone(rep.most_expensive)
+        self.assertIsNone(rep.totals["most_expensive"])
 
 
 if __name__ == "__main__":

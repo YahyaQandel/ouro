@@ -34,12 +34,15 @@ class ConfigError(ValueError):
     """A pipeline.toml value is present but unusable."""
 
 
-def _int_setting(table: dict, key: str, default: int, minimum: int) -> int:
-    value = table.get(key, default)
+def _check_budget(key: str, value, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
         raise ConfigError(f"[project.budgets] {key} must be an integer "
                           f">= {minimum}, got {value!r}")
     return value
+
+
+def _int_setting(table: dict, key: str, default: int, minimum: int) -> int:
+    return _check_budget(key, table.get(key, default), minimum)
 
 
 @dataclasses.dataclass
@@ -56,6 +59,11 @@ class Config:
     port: int
     developer_turns: int = DEFAULT_DEVELOPER_TURNS
     developer_continuations: int = DEFAULT_DEVELOPER_CONTINUATIONS
+
+    def __post_init__(self):
+        # Also guards Config built directly, not only via load().
+        _check_budget("developer_turns", self.developer_turns, 5)
+        _check_budget("developer_continuations", self.developer_continuations, 0)
 
     def get(self, key: str) -> str:
         """Flat lookup for the shell scripts (`ouro config --get run_dir`)."""
