@@ -7,6 +7,8 @@
 
 # Ouro
 
+[![tests](https://github.com/YahyaQandel/ouro/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/YahyaQandel/ouro/actions/workflows/tests.yml)
+
 **Ship tickets, not prompts.** Ouro is a multi-agent delivery pipeline for Claude Code (installed as the `ouro` plugin). Hand it a ticket ID and get back a reviewed, tested pull request. Specialist agents run the whole delivery lifecycle: spec, architecture, code, review, test, PR. Every stage has a gate, so quality does not depend on remembering to ask.
 
 - **Ticket to PR, hands-off.** One command drives the full flow, with a bug-fix loop between testers and developer.

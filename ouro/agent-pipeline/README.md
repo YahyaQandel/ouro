@@ -149,6 +149,15 @@ source of truth.
 ## Requirements
 
 Python 3.11+ (`tomllib`). No third-party packages, no build step, no install.
+git 2.31+ for the worktree and locate features.
+
+CI (`.github/workflows/tests.yml`) runs the unit tests on every pull request
+to `main` and every push to `main`, on Python 3.11 (the minimum) and 3.14
+(latest stable). Run the same command locally from the repo root:
+
+```
+python3 -m unittest discover -s ouro/agent-pipeline/tests -t ouro/agent-pipeline
+```
 
 ## Security
 

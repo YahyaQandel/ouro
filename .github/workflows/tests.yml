@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    name: unittest (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is the minimum (tomllib); 3.14 is the latest stable.
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Show tool versions
+        run: |
+          python --version
+          git --version
+      - name: Run unit tests
+        run: python3 -m unittest discover -s ouro/agent-pipeline/tests -t ouro/agent-pipeline
