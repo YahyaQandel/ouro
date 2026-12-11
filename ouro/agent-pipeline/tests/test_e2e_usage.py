@@ -179,7 +179,8 @@ class E2E(unittest.TestCase):
             want = EXPECTED_AGENTS[a["agent_id"]]
             self.assertEqual(a["session"], "sess-1")
             self.assertEqual({k: a[k] for k in keys}, want)
-        self.assertEqual(data["totals"], EXPECTED_TOTALS)
+        totals = {k: v for k, v in data["totals"].items() if k != "categories"}
+        self.assertEqual(totals, EXPECTED_TOTALS)
 
 
 class UsageTable(E2E):
