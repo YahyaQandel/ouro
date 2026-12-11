@@ -68,6 +68,14 @@ class Docs(unittest.TestCase):
         self.assertIn("ouro", install)
         self.assertIn("PATH", install)
 
+    def test_readme_shows_live_architecture_gif(self):
+        gif = "docs/assets/ouro-live.gif"
+        readme = (PLUGIN.parent / "README.md").read_text()
+        whats_inside = readme[readme.index("## What's inside"):]
+        whats_inside = whats_inside[:whats_inside.index("\n## ", 5)]
+        self.assertIn(gif, whats_inside)
+        self.assertTrue((PLUGIN.parent / gif).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -69,6 +69,8 @@ sequenceDiagram
 Claude Code loads only `ouro/` as the plugin. The rest of the repo is the
 marketplace entry and Ouro's own dogfooding files.
 
+![Ouro architecture: a ticket flows from you through the orchestrator to every agent, the project files and the dashboard](docs/assets/ouro-live.gif)
+
 ```mermaid
 flowchart LR
     subgraph PLUGIN["ouro/ (the plugin)"]
