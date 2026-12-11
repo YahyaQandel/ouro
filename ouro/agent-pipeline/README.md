@@ -150,6 +150,10 @@ source of truth.
 
 Python 3.11+ (`tomllib`). No third-party packages, no build step, no install.
 
+git 2.31+ is needed to find a worktree's main checkout (`--path-format=absolute`).
+With older git that lookup fails and only the worktree's own sessions are
+found.
+
 ## Security
 
 The dashboard binds to `127.0.0.1` only. It serves raw agent transcripts,

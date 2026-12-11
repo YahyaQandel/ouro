@@ -74,6 +74,32 @@ class WorktreeLookup(unittest.TestCase):
         cfg = config.load(self.main)
         self.assertEqual(len(locate.project_dirs(cfg)), 1)
 
+    def test_failed_git_call_is_retried(self):
+        real = subprocess.run
+        calls = []
+
+        def flaky(*a, **k):
+            calls.append(a)
+            if len(calls) == 1:
+                raise subprocess.TimeoutExpired("git", 5)
+            return real(*a, **k)
+
+        with mock.patch.object(locate.subprocess, "run", flaky):
+            self.assertIsNone(locate.repo_paths(self.wt))
+            self.assertEqual(locate.repo_paths(self.wt), (self.wt, self.main))
+            self.assertEqual(len(calls), 2)
+            locate.repo_paths(self.wt)
+            self.assertEqual(len(calls), 2)  # success is cached
+
+    def test_nonzero_git_exit_is_retried(self):
+        bad = subprocess.CompletedProcess([], 129, "", "bad option")
+        with mock.patch.object(locate.subprocess, "run", return_value=bad):
+            self.assertIsNone(locate.repo_paths(self.wt))
+        self.assertEqual(locate.repo_paths(self.wt), (self.wt, self.main))
+
+    def test_no_dead_main_worktree(self):
+        self.assertFalse(hasattr(locate, "main_worktree"))
+
     def nested(self, root):
         sub = root / "sub"
         sub.mkdir(exist_ok=True)
