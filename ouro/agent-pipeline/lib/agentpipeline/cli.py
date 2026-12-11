@@ -215,6 +215,9 @@ def main(argv=None):
     w.add_argument("--no-open", action="store_true", help="don't open a browser")
 
     args = p.parse_args(argv)
+    for flag in ("task", "session"):
+        if getattr(args, flag, None) == "":
+            sys.exit(f"--{flag} must not be empty.")
     try:
         cfg = config.load()
     except config.ConfigError as e:
