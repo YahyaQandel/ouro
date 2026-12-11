@@ -14,7 +14,6 @@ needs no per-project wiring to find agent activity.
 
 from __future__ import annotations
 
-import functools
 import os
 import subprocess
 from pathlib import Path
@@ -40,13 +39,19 @@ def config_dirs(cfg) -> list[Path]:
     return uniq
 
 
-@functools.lru_cache(maxsize=None)
+_repo_cache: dict[Path, tuple[Path, Path]] = {}
+
+
 def repo_paths(root: Path) -> tuple[Path, Path] | None:
     """(toplevel, main checkout) of the git repo `root` is in; None outside git.
 
-    Cached per root: one `git` call per process. Tests that build repos must
-    call `repo_paths.cache_clear()`.
+    Only successful lookups are cached, so a transient git failure (timeout,
+    error exit) is retried on the next call. Needs git 2.31+ for
+    `--path-format=absolute`; older git fails the call and gives None. Tests
+    that build repos must call `repo_paths.cache_clear()`.
     """
+    if root in _repo_cache:
+        return _repo_cache[root]
     try:
         out = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--path-format=absolute",
@@ -57,13 +62,11 @@ def repo_paths(root: Path) -> tuple[Path, Path] | None:
     lines = out.stdout.strip().splitlines()
     if out.returncode != 0 or len(lines) != 2:
         return None
-    return Path(lines[0]), Path(lines[1]).parent
+    _repo_cache[root] = (Path(lines[0]), Path(lines[1]).parent)
+    return _repo_cache[root]
 
 
-def main_worktree(root: Path) -> Path | None:
-    """The main checkout of the git repo `root` is in; None outside git."""
-    paths = repo_paths(root)
-    return paths[1] if paths else None
+repo_paths.cache_clear = _repo_cache.clear
 
 
 def slugs(cfg) -> list[str]:
