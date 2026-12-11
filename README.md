@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="ouro/assets/logo/lockup-horizontal.svg">
-    <img alt="Ouro" src="ouro/assets/logo/lockup-horizontal-on-light.svg" width="400">
+    <img alt="Ouro" src="ouro/assets/logo/lockup-horizontal-on-light.svg" width="480">
   </picture>
 </p>
 
