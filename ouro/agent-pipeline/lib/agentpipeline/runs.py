@@ -8,8 +8,11 @@ comes from `[[steps]]` in pipeline.toml; this module never assumes a name.
 
 from __future__ import annotations
 
+import shutil
 import time
 from pathlib import Path
+
+from . import locate
 
 
 def runs(cfg) -> list[Path]:
@@ -24,6 +27,35 @@ def runs(cfg) -> list[Path]:
     dirs = [d for d in cfg.run_dir.iterdir()
             if d.is_dir() and any(d.rglob("*.md"))]
     return sorted(dirs, key=lambda d: _touched(d), reverse=True)
+
+
+def save(cfg, slug: str | None = None) -> list[Path]:
+    """Copy run dirs from a worktree to the main checkout's run_dir.
+
+    `.scratch/` is gitignored, so removing a worktree deletes its run notes.
+    Copying is idempotent (re-run to refresh) and never deletes anything.
+    Returns the destination dirs; empty in the main checkout, outside git,
+    or when `slug` matches no run.
+    """
+    paths = locate.repo_paths(cfg.root)
+    if paths is None:
+        return []
+    toplevel, main = paths
+    try:
+        rel = cfg.run_dir.resolve().relative_to(toplevel.resolve())
+    except ValueError:
+        return []
+    dest_root = main / rel
+    if dest_root.resolve() == cfg.run_dir.resolve():
+        return []
+    saved = []
+    for run in runs(cfg):
+        if slug and run.name != slug:
+            continue
+        dst = dest_root / run.name
+        shutil.copytree(run, dst, dirs_exist_ok=True)
+        saved.append(dst)
+    return saved
 
 
 def _touched(d: Path) -> float:

@@ -191,6 +191,14 @@ Do not echo the token value.
    a run directory or a transcript. All subsequent steps run inside this
    worktree. Remove the worktree (`git worktree remove`) once the PR merges
    or the ticket is abandoned — do not leave stale worktrees behind.
+   **Save the run notes first.** `.scratch/` is gitignored, so removing the
+   worktree deletes the run folder with it. Run `ouro save-run` (all runs) or
+   `ouro save-run <feature-slug>` from the worktree before any removal, and
+   again after the last update to `pipeline-status.md` (end of Step 8). It
+   copies the run folder into the main checkout's `.scratch/` and never
+   deletes anything, so `ouro tasks` and `ouro resume <KEY>` keep working
+   from the main checkout. Never run `git worktree remove` or
+   `gh pr merge --delete-branch` on a worktree whose notes are not saved.
 2. **Set the issue's status to "In Progress"** (or this project's equivalent
    start-of-work status) via its configured ticket system
    (`[project.tickets]` in `pipeline.toml`), before any other step. If the
