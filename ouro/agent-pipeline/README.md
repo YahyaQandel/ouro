@@ -49,6 +49,7 @@ project. A project with no `pipeline.toml` still works on generic defaults.
 pipeline                 # agents for the current task, nested as a tree
 ouro tasks           # every task, with its run and sessions
 ouro resume PT-185   # summarised brief for continuing a task
+ouro save-run [SLUG] # from a worktree: copy run notes to the main checkout
 ouro show <id|name>  # dispatch prompt + report for one agent
 ouro show dev -t     # ...plus its full tool timeline
 ouro follow          # stream the active agent's activity

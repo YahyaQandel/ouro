@@ -103,6 +103,15 @@ def cmd_runs(cfg, args):
         print(f"{marker} {r.name:<40}{len(arts):>3} artifacts")
 
 
+def cmd_save_run(cfg, args):
+    saved = runs_mod.save(cfg, args.slug)
+    if not saved:
+        sys.exit("Nothing saved: not in a git worktree, or no matching run "
+                 f"under {cfg.run_dir}")
+    for d in saved:
+        print(f"{GREEN}saved{RESET} {d}")
+
+
 def cmd_tasks(cfg, args):
     found = tasks_mod.index(cfg)
     if not found:
@@ -178,6 +187,10 @@ def main(argv=None):
 
     sub.add_parser("follow", help="stream the active agent's activity")
     sub.add_parser("runs", help="list run directories")
+    sv = sub.add_parser("save-run", help="copy run notes from this worktree "
+                                         "to the main checkout (do before "
+                                         "removing the worktree)")
+    sv.add_argument("slug", nargs="?", help="run dir name (default: every run)")
     sub.add_parser("tasks", help="every task, with its run and sessions")
 
     rs = sub.add_parser("resume", help="summarised brief for continuing a task")
@@ -210,7 +223,7 @@ def main(argv=None):
     handlers = {"agents": cmd_agents, "show": cmd_show, "follow": cmd_follow,
                 "runs": cmd_runs, "web": cmd_web, "config": cmd_config,
                 "tasks": cmd_tasks, "resume": cmd_resume,
-                "usage": cmd_usage}
+                "usage": cmd_usage, "save-run": cmd_save_run}
     try:
         handlers.get(args.cmd or "agents", cmd_agents)(cfg, args)
     except KeyboardInterrupt:
