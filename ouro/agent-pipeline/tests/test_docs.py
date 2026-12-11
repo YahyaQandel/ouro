@@ -75,6 +75,7 @@ class Docs(unittest.TestCase):
         whats_inside = whats_inside[:whats_inside.index("\n## ", 5)]
         self.assertIn(gif, whats_inside)
         self.assertTrue((PLUGIN.parent / gif).is_file())
+        self.assertNotIn("```mermaid", whats_inside)
 
 
 if __name__ == "__main__":
