@@ -120,3 +120,8 @@ def resolve_session(cfg, session: str | None) -> Path | None:
         if s.parent.name.startswith(session):
             return s
     return None
+
+
+def searched_line(dirs) -> str:
+    """The "Searched: ..." line appended to every not-found message."""
+    return f"Searched: {', '.join(str(d) for d in dirs) or 'nothing'}"

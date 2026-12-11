@@ -19,7 +19,7 @@ def _session(cfg, args):
     sd = locate.resolve_session(cfg, getattr(args, "session", None))
     if not sd:
         sys.exit(f"No agent transcripts found for {cfg.name} ({cfg.root}).\n"
-                 f"Searched: {', '.join(str(d) for d in locate.config_dirs(cfg)) or 'nothing'}")
+                 + locate.searched_line(locate.config_dirs(cfg)))
     return sd
 
 
@@ -143,12 +143,15 @@ def cmd_config(cfg, args):
 
 
 def cmd_usage(cfg, args):
-    sel = usage_mod.select(cfg, getattr(args, "session", None),
-                           getattr(args, "task", None))
+    try:
+        sel = usage_mod.select(cfg, getattr(args, "session", None),
+                               getattr(args, "task", None))
+    except usage_mod.UsageError as e:
+        sys.exit(str(e))
     rep = usage_mod.collect(sel)
     if not rep.agents:
         sys.exit(f"No agent transcripts found for {sel.label}.\n"
-                 f"Searched: {', '.join(str(d) for d in sel.searched) or 'nothing'}")
+                 + locate.searched_line(sel.searched))
     if args.json:
         print(json.dumps(usage_mod.to_json(rep), indent=2))
         return

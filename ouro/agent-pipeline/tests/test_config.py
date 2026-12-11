@@ -73,5 +73,23 @@ class BudgetConfig(unittest.TestCase):
                 self.assertIn("developer_continuations", text)
 
 
+class DirectConfig(unittest.TestCase):
+    def _build(self, **kw):
+        return config.Config(
+            root=Path("/x"), name="x", run_dir=Path("/x/.scratch"),
+            status_file="s.md", steps=[], search_dirs=[], ignore_dirs=[],
+            memory_dir=Path("/x/memory"), task_pattern="", port=1, **kw)
+
+    def test_defaults_valid(self):
+        self.assertEqual(self._build().developer_turns, 35)
+
+    def test_invalid_budgets_rejected_when_built_directly(self):
+        for kw in ({"developer_turns": 4}, {"developer_turns": True},
+                   {"developer_turns": "9"}, {"developer_continuations": -1},
+                   {"developer_continuations": 1.5}):
+            with self.subTest(kw=kw), self.assertRaises(config.ConfigError):
+                self._build(**kw)
+
+
 if __name__ == "__main__":
     unittest.main()

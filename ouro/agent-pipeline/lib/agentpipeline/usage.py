@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import sys
 from pathlib import Path
 
 from . import locate, tasks as tasks_mod, transcripts
@@ -18,6 +17,10 @@ from . import locate, tasks as tasks_mod, transcripts
 # Input-token-equivalent weights: a relative cost figure, not billing.
 WEIGHTS = {"input": 1.0, "cache_read": 0.1, "cache_write": 1.25, "output": 5.0}
 TOOL_CHARS_PER_TOKEN = 4
+
+
+class UsageError(Exception):
+    """A selection that matches nothing; the CLI turns it into an exit."""
 
 
 def weighted(u: dict) -> float:
@@ -32,7 +35,7 @@ def human(n: int) -> str:
     return f"{n / 1_000_000:.1f}M"
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class AgentUsage:
     agent_id: str
     label: str
@@ -74,12 +77,23 @@ class Selection:
     searched: list[Path]
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class Report:
     key: str | None
     sessions: list[str]
     agents: list[AgentUsage]
-    totals: dict
+
+    @property
+    def most_expensive(self) -> AgentUsage | None:
+        return max(self.agents, key=lambda r: r.weighted, default=None)
+
+    @property
+    def totals(self) -> dict:
+        t = _totals(self.agents)
+        top = self.most_expensive
+        t["most_expensive"] = ({"label": top.label, "weighted": round(top.weighted, 1)}
+                               if top else None)
+        return t
 
 
 def _count(value) -> int:
@@ -119,8 +133,12 @@ def _label(path: Path, msg: dict) -> str:
 
 
 def parse_file(path: Path) -> AgentUsage:
-    u = AgentUsage(agent_id=path.stem.removeprefix("agent-"), label="agent",
-                   session=path.parent.parent.name)
+    agent_id = path.stem.removeprefix("agent-")
+    label = "agent"
+    session = path.parent.parent.name
+    start_ts = 0.0
+    turns = ctx_first = ctx_sum = ctx_peak = tool_chars = skipped = 0
+    input_ = cache_read = cache_write = output = 0
     seen: set[str] = set()
     first = True
     with open(path, errors="replace") as fh:
@@ -131,7 +149,7 @@ def parse_file(path: Path) -> AgentUsage:
             try:
                 rec = json.loads(line)
             except json.JSONDecodeError:
-                u.skipped_lines += 1
+                skipped += 1
                 continue
             if not isinstance(rec, dict):
                 continue
@@ -139,10 +157,10 @@ def parse_file(path: Path) -> AgentUsage:
             msg = msg if isinstance(msg, dict) else {}
             if first:
                 first = False
-                u.label = _label(path, msg)
-                u.start_ts = transcripts._epoch(rec.get("timestamp", ""))
-                u.agent_id = rec.get("agentId") or u.agent_id
-                u.session = rec.get("sessionId") or u.session
+                label = _label(path, msg)
+                start_ts = transcripts._epoch(rec.get("timestamp", ""))
+                agent_id = rec.get("agentId") or agent_id
+                session = rec.get("sessionId") or session
             kind = rec.get("type")
             if kind == "assistant":
                 mid = msg.get("id") or rec.get("uuid")
@@ -156,24 +174,24 @@ def parse_file(path: Path) -> AgentUsage:
                 wr = _count(use.get("cache_creation_input_tokens"))
                 out = _count(use.get("output_tokens"))
                 ctx = inp + rd + wr
-                if u.turns == 0:
-                    u.ctx_first = ctx
-                u.turns += 1
-                u.ctx_sum += ctx
-                u.ctx_peak = max(u.ctx_peak, ctx)
-                u.input += inp
-                u.cache_read += rd
-                u.cache_write += wr
-                u.output += out
+                if turns == 0:
+                    ctx_first = ctx
+                turns += 1
+                ctx_sum += ctx
+                ctx_peak = max(ctx_peak, ctx)
+                input_ += inp
+                cache_read += rd
+                cache_write += wr
+                output += out
             elif kind == "user" and isinstance(msg.get("content"), list):
                 for b in msg["content"]:
                     if isinstance(b, dict) and b.get("type") == "tool_result":
-                        u.tool_chars += _result_chars(b)
-    return u
-
-
-def _searched(cfg) -> str:
-    return ", ".join(str(d) for d in locate.config_dirs(cfg)) or "nothing"
+                        tool_chars += _result_chars(b)
+    return AgentUsage(
+        agent_id=agent_id, label=label, session=session, start_ts=start_ts,
+        turns=turns, ctx_first=ctx_first, ctx_sum=ctx_sum, ctx_peak=ctx_peak,
+        tool_chars=tool_chars, input=input_, cache_read=cache_read,
+        cache_write=cache_write, output=output, skipped_lines=skipped)
 
 
 def select(cfg, session: str | None, task: str | None) -> Selection:
@@ -181,16 +199,18 @@ def select(cfg, session: str | None, task: str | None) -> Selection:
     if session:
         sd = locate.resolve_session(cfg, session)
         if not sd:
-            sys.exit(f"No session matching {session!r}.\nSearched: {_searched(cfg)}")
+            raise UsageError(f"No session matching {session!r}.\n"
+                             + locate.searched_line(searched))
         return Selection(None, sd.parent.name, [sd], searched)
     t = tasks_mod.resolve(cfg, task)
     if not t:
-        sys.exit((f"No task matching {task!r}." if task else
-                  f"No tasks found for {cfg.name} ({cfg.root}).")
-                 + f"\nSearched: {_searched(cfg)}")
+        raise UsageError((f"No task matching {task!r}." if task else
+                          f"No tasks found for {cfg.name} ({cfg.root}).")
+                         + "\n" + locate.searched_line(searched))
     if not t.sessions:
-        sys.exit(f"Task {t.key} has no agent transcripts (no session joined to it).\n"
-                 f"Searched: {_searched(cfg)}")
+        raise UsageError(f"Task {t.key} has no agent transcripts "
+                         f"(no session joined to it).\n"
+                         + locate.searched_line(searched))
     return Selection(t.key, t.label, list(t.sessions), searched)
 
 
@@ -209,15 +229,12 @@ def agent_files(sessions: list[Path]) -> list[Path]:
     return list(best.values())
 
 
-def _sum(rows: list[AgentUsage]) -> dict:
+def _totals(rows: list[AgentUsage]) -> dict:
     t = {k: sum(getattr(r, k) for r in rows)
          for k in ("turns", "tool_out", "input", "cache_read", "cache_write", "output")}
     t["total_tokens"] = (t["input"] + t["cache_read"] + t["cache_write"]
                          + t["output"])
     t["weighted"] = weighted(t)
-    top = max(rows, key=lambda r: r.weighted, default=None)
-    t["most_expensive"] = ({"label": top.label, "weighted": round(top.weighted, 1)}
-                           if top else None)
     return t
 
 
@@ -225,12 +242,15 @@ def collect(sel: Selection) -> Report:
     rows = [parse_file(f) for f in agent_files(sel.sessions)]
     rows.sort(key=lambda r: (r.start_ts, r.agent_id))
     count: dict[str, int] = {}
+    labelled = []
     for r in rows:
         count[r.label] = count.get(r.label, 0) + 1
         if count[r.label] > 1:
-            r.label = f"{r.label} #{count[r.label]}"
+            r = dataclasses.replace(r, label=f"{r.label} #{count[r.label]}")
+        labelled.append(r)
+    rows = labelled
     sessions = sorted({r.session for r in rows} or {s.parent.name for s in sel.sessions})
-    return Report(sel.key, sessions, rows, _sum(rows))
+    return Report(sel.key, sessions, rows)
 
 
 def to_json(rep: Report) -> dict:
