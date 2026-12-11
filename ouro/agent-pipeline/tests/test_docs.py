@@ -47,6 +47,27 @@ class Docs(unittest.TestCase):
         self.assertNotIn("Every command takes `--task", readme)
         self.assertIn("tool output, output tokens, total tokens", readme)
 
+    def test_orchestrator_resolves_ouro_before_first_use(self):
+        orch = (PLUGIN / "agents" / "orchestrator.md").read_text()
+        step0 = orch[orch.index("### Step 0"):orch.index("### Step 1a")]
+        flat = " ".join(step0.split())
+        for needle in ("command -v ouro", "${CLAUDE_PLUGIN_ROOT}/agent-pipeline/bin/ouro",
+                       "**ouro**:", "stop"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, flat)
+        # resolution comes before the first `ouro config` call
+        self.assertLess(orch.index("command -v ouro"), orch.index("ouro config --get"))
+
+    def test_orchestrator_calls_use_resolved_path(self):
+        orch = " ".join((PLUGIN / "agents" / "orchestrator.md").read_text().split())
+        self.assertIn("recorded in `pipeline-status.md`", orch)
+
+    def test_root_readme_install_mentions_ouro_command(self):
+        readme = " ".join((PLUGIN.parent / "README.md").read_text().split())
+        install = readme[readme.index("## Install"):readme.index("## Per-project setup")]
+        self.assertIn("ouro", install)
+        self.assertIn("PATH", install)
+
 
 if __name__ == "__main__":
     unittest.main()

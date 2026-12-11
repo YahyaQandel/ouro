@@ -133,6 +133,15 @@ claude plugin marketplace add <path-to-this-repo>
 claude plugin install ouro
 ```
 
+The plugin does not put the `ouro` command on your `PATH`. The orchestrator
+resolves it itself (from `PATH`, else from the plugin's
+`agent-pipeline/bin/ouro`) and stops with a message if it cannot. To use
+`ouro` yourself in a terminal, link it once:
+
+```bash
+ln -s <plugin-dir>/agent-pipeline/bin/ouro ~/bin/ouro
+```
+
 ## Per-project setup
 
 Every project using this plugin needs its own `pipeline.toml` at its root.

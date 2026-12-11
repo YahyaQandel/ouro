@@ -144,6 +144,9 @@ strategy_update:
 timestamp: "2026-08-31T12:00:00Z"
 ```
 
+If `ouro` is not on PATH, use the path recorded as `**ouro**:` in
+`pipeline-status.md` (see orchestrator Step 0).
+
 The `usage` block comes from `ouro usage --json --task <KEY>` (totals and
 `most_expensive`) and `git diff --shortstat $(git merge-base HEAD <default-branch>)`
 (empty output means all zeros and no per-line figure). It holds only numbers

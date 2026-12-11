@@ -178,6 +178,22 @@ curl -s -H "Authorization: $AUTH_HEADER $API_TOKEN" \
 
 Do not echo the token value.
 
+0. **Resolve the `ouro` command.** Installing the plugin does not put `ouro`
+   on PATH, and the orchestrator calls it at Step 3 and Step 8. Resolve it
+   once, before anything else:
+   ```bash
+   OURO=$(command -v ouro || true)
+   [ -z "$OURO" ] && [ -x "${CLAUDE_PLUGIN_ROOT}/agent-pipeline/bin/ouro" ] && OURO="${CLAUDE_PLUGIN_ROOT}/agent-pipeline/bin/ouro"
+   [ -z "$OURO" ] && OURO=$(ls ~/.claude/plugins/cache/*/ouro/*/agent-pipeline/bin/ouro 2>/dev/null | tail -n 1)
+   echo "${OURO:-MISSING}"
+   ```
+   If it prints `MISSING`, stop and tell the user: "ouro is not on PATH and
+   the plugin's bin/ouro was not found. Put it on PATH with
+   `ln -s <plugin-dir>/agent-pipeline/bin/ouro ~/bin/ouro`, then rerun." Do
+   not continue without it. Otherwise record the path as `**ouro**: <path>`
+   in `pipeline-status.md`. Shell state does not persist, so every later
+   `ouro ...` call in this document (Step 3, Step 8) runs through that path
+   recorded in `pipeline-status.md`, e.g. `<path> config --get developer_turns`.
 1. **Create an isolated worktree for this issue.** Every issue gets its own
    git worktree — never work on a ticket directly in the main checkout, and
    never run two tickets in the same worktree.
