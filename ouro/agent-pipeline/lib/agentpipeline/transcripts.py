@@ -56,7 +56,7 @@ def _epoch(ts: str) -> float:
         return 0.0
 
 
-def _text(msg: dict) -> str:
+def text(msg: dict) -> str:
     c = msg.get("content", "")
     if isinstance(c, str):
         return c
@@ -119,17 +119,48 @@ def _load(path: Path) -> list[dict]:
     return recs
 
 
-def _role(dispatch: str) -> tuple[str, bool]:
-    """(role, was it named explicitly) from the dispatch prompt."""
+def role(dispatch: str) -> tuple[str, bool]:
+    """(role, was it named explicitly) from the dispatch prompt.
+
+    Never returns dispatch text as a label: an unnamed dispatch is "agent".
+    """
     m = re.search(r"You are (?:the |a |an )?([A-Za-z][A-Za-z /-]{2,40}?)\s+"
                   r"(?:agent|sub-?agent)", dispatch)
     if m:
         return m.group(1).strip(), True
-    m = re.match(r"\s*#+\s*(.{3,50})", dispatch)
-    if m:
-        return m.group(1).strip(), False
-    first = next((l.strip() for l in dispatch.splitlines() if l.strip()), "agent")
-    return first[:48], False
+    return "agent", False
+
+
+def meta_type(path: Path) -> str | None:
+    """`agentType` from the `agent-<id>.meta.json` beside a transcript,
+    plugin prefix stripped (`ouro:developer` -> `developer`)."""
+    try:
+        meta = json.loads(path.with_name(path.stem + ".meta.json").read_text())
+    except (OSError, ValueError):
+        return None
+    kind = meta.get("agentType") if isinstance(meta, dict) else None
+    if not isinstance(kind, str) or not kind.strip():
+        return None
+    return kind.strip().rsplit(":", 1)[-1] or None
+
+
+def agent_label(path: Path, dispatch: str) -> tuple[str, bool]:
+    """(label, named): agent type from meta, else a role the dispatch named,
+    else "agent". Never dispatch text."""
+    kind = meta_type(path)
+    if kind:
+        return kind, True
+    return role(dispatch)
+
+
+def number_repeats(items, get, put) -> None:
+    """Suffix repeated labels with ` #2`, ` #3`, ... in the order given."""
+    count: dict[str, int] = {}
+    for it in items:
+        label = get(it)
+        count[label] = count.get(label, 0) + 1
+        if count[label] > 1:
+            put(it, f"{label} #{count[label]}")
 
 
 def _summarize(name: str, inp) -> tuple[str, str]:
@@ -220,15 +251,15 @@ def load_agents(session_dir: Path) -> list[Agent]:
     spawns: dict[str, list[str]] = {}
 
     for f, recs in raw:
-        dispatch = _text(recs[0].get("message", {})).strip()
-        report = next((_text(r["message"]) for r in reversed(recs)
+        dispatch = text(recs[0].get("message", {})).strip()
+        report = next((text(r["message"]) for r in reversed(recs)
                        if r.get("type") == "assistant"
-                       and _text(r.get("message", {})).strip()), "").strip()
+                       and text(r.get("message", {})).strip()), "").strip()
         aid = recs[0].get("agentId") or f.stem
-        role, named = _role(dispatch)
+        label, named = agent_label(f, dispatch)
         agents.append(Agent(
             id=aid,
-            role=role,
+            role=label,
             named=named,
             path=str(f),
             start=_clock(recs[0].get("timestamp", "")),
@@ -252,6 +283,8 @@ def load_agents(session_dir: Path) -> list[Agent]:
     for a in ordered:
         if a.depth == 0 and not a.named and any(k.parent == a.id for k in ordered):
             a.role = "Orchestrator"
+    number_repeats(sorted(ordered, key=lambda a: (a.start_ts, a.id)),
+                   lambda a: a.role, lambda a, v: setattr(a, "role", v))
     return ordered
 
 

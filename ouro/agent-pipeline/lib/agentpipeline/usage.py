@@ -143,27 +143,6 @@ def _result_chars(block: dict) -> int:
     return 0
 
 
-def _meta_type(path: Path) -> str | None:
-    """`agentType` from the `agent-<id>.meta.json` beside a transcript."""
-    try:
-        meta = json.loads(path.with_name(path.stem + ".meta.json").read_text())
-    except (OSError, ValueError):
-        return None
-    kind = meta.get("agentType") if isinstance(meta, dict) else None
-    if not isinstance(kind, str) or not kind.strip():
-        return None
-    return kind.strip().rsplit(":", 1)[-1] or None
-
-
-def _label(path: Path, msg: dict) -> str:
-    """Agent type from meta, else a role the dispatch named; never its text."""
-    kind = _meta_type(path)
-    if kind:
-        return kind
-    role, named = transcripts._role(transcripts._text(msg))
-    return role if named else "agent"
-
-
 def parse_file(path: Path) -> AgentUsage:
     u = AgentUsage(agent_id=path.stem.removeprefix("agent-"), label="agent",
                    session=path.parent.parent.name)
@@ -186,7 +165,7 @@ def parse_file(path: Path) -> AgentUsage:
             msg = msg if isinstance(msg, dict) else {}
             if first:
                 first = False
-                u.label = _label(path, msg)
+                u.label, _ = transcripts.agent_label(path, transcripts.text(msg))
                 u.start_ts = transcripts._epoch(rec.get("timestamp", ""))
                 u.agent_id = rec.get("agentId") or u.agent_id
                 u.session = rec.get("sessionId") or u.session
@@ -299,11 +278,8 @@ def _sum(rows: list[AgentUsage]) -> dict:
 def collect(sel: Selection) -> Report:
     rows = [parse_file(f) for f in agent_files(sel.sessions)]
     rows.sort(key=lambda r: (r.start_ts, r.agent_id))
-    count: dict[str, int] = {}
-    for r in rows:
-        count[r.label] = count.get(r.label, 0) + 1
-        if count[r.label] > 1:
-            r.label = f"{r.label} #{count[r.label]}"
+    transcripts.number_repeats(rows, lambda r: r.label,
+                               lambda r, v: setattr(r, "label", v))
     sessions = sorted({r.session for r in rows} or {s.parent.name for s in sel.sessions})
     return Report(sel.key, sessions, rows, _sum(rows))
 
