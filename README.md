@@ -16,6 +16,12 @@
 - **Fits your stack.** One `pipeline.toml` per project: ticket system, stack, design system, Definition of Done. No project facts baked in.
 - **See it live.** A read-only dashboard shows which agent is doing what, in real time.
 
+## Watch: Ouro explained (18 min)
+
+<a href="docs/video/ouro-explained.mp4"><img src="docs/video/poster.jpg" alt="Ouro explained, 18-minute walkthrough video" width="640"></a>
+
+A narrated walkthrough from the big picture down to every step, agent and skill. Each slide names the files to open in this repo. [Watch the video](docs/video/ouro-explained.mp4) · [chapters, file map and full narration](docs/video/guide.md) · [subtitles (.srt)](docs/video/ouro-explained.srt)
+
 ## How it works
 
 ```mermaid
