@@ -227,8 +227,11 @@ Do not echo the token value.
    (bound to 127.0.0.1 only), or reuses this project's dashboard if one is
    already running, and prints a URL such as
    `http://127.0.0.1:7391/?task=<ISSUE-ID>` that opens with this ticket
-   selected. If the port is taken by something else it says so and returns.
-   The dashboard is never a blocker: whatever it prints, carry on.
+   selected. Every ticket has its own worktree, so the configured port may
+   hold another ticket's dashboard; it then moves up to the next free port
+   (up to 9 above the configured one), so the printed URL is the one to give
+   the user, whatever its port. If all ten ports are taken it says so and
+   returns. The dashboard is never a blocker: whatever it prints, carry on.
 4. Create a tracking file: `.scratch/<feature-slug>/pipeline-status.md`.
 5. Create the agent log directory: `.scratch/<feature-slug>/agent-logs/`.
    Every step that dispatches an agent writes one file here as it finishes —

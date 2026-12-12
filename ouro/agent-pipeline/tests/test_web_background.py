@@ -55,6 +55,25 @@ def raw_listener(test):
     return s.getsockname()[1]
 
 
+def free_run(n):
+    """First port of n consecutive free loopback ports."""
+    for _ in range(50):
+        base = free_port()
+        socks = []
+        try:
+            for i in range(n):
+                s = socket.socket()
+                socks.append(s)
+                s.bind(("127.0.0.1", base + i))
+            return base
+        except OSError:
+            continue
+        finally:
+            for s in socks:
+                s.close()
+    raise RuntimeError("no free port run")
+
+
 def never_spawn(*a, **k):
     raise AssertionError("spawn must not be called")
 
@@ -82,7 +101,7 @@ class EnsureBackground(unittest.TestCase):
         env = Env(self)
         port = raw_listener(self)
         status, text = web.ensure_background(env.cfg, port, "GH-1",
-                                             spawn=never_spawn)
+                                             spawn=never_spawn, span=1)
         self.assertEqual(status, "taken")
         self.assertIn(f"Port {port} is in use by another program", text)
         self.assertIn("ouro web --port", text)
@@ -91,9 +110,50 @@ class EnsureBackground(unittest.TestCase):
         mine, other = Env(self), Env(self)
         port = start_server(self, other.cfg)
         status, text = web.ensure_background(mine.cfg, port, "GH-1",
-                                             spawn=never_spawn)
+                                             spawn=never_spawn, span=1)
         self.assertEqual(status, "taken")
         self.assertIn(str(other.cfg.root), text)
+
+    def test_other_project_on_port_moves_up_to_next_free(self):
+        mine, other = Env(self), Env(self)
+        port = free_run(2)
+        start_server(self, other.cfg, port)
+        calls = []
+
+        def spawn(cfg, p, log):
+            calls.append(p)
+            start_server(self, cfg, p)
+        status, text = web.ensure_background(mine.cfg, port, "GH-2",
+                                             spawn=spawn, span=3)
+        self.assertEqual(status, "started")
+        self.assertEqual(calls, [port + 1])
+        self.assertIn(f"http://127.0.0.1:{port + 1}/?task=GH-2", text)
+
+    def test_own_dashboard_further_up_is_reused(self):
+        mine, other = Env(self), Env(self)
+        port = free_run(2)
+        start_server(self, other.cfg, port)
+        start_server(self, mine.cfg, port + 1)
+        status, text = web.ensure_background(mine.cfg, port, "GH-3",
+                                             spawn=never_spawn, span=3)
+        self.assertEqual(status, "reused")
+        self.assertIn(f"http://127.0.0.1:{port + 1}/?task=GH-3", text)
+
+    def test_every_port_in_range_held_is_taken(self):
+        mine, other = Env(self), Env(self)
+        port = free_run(3)
+        start_server(self, other.cfg, port)
+        start_server(self, other.cfg, port + 1)
+        start_server(self, other.cfg, port + 2)
+        status, text = web.ensure_background(mine.cfg, port, "GH-4",
+                                             spawn=never_spawn, span=3)
+        self.assertEqual(status, "taken")
+        self.assertIn(f"Port {port} is in use", text)
+        self.assertIn(str(port + 2), text)
+        self.assertIn("ouro web --port", text)
+
+    def test_default_scan_covers_ten_ports(self):
+        self.assertEqual(web.PORT_SPAN, 10)
 
     def test_free_port_starts_a_server(self):
         env = Env(self)
@@ -137,8 +197,9 @@ class CliBackground(unittest.TestCase):
     def test_background_on_taken_port_prints_and_exits_zero(self):
         env = Env(self)
         port = raw_listener(self)
-        out = self.run_cli(env, "--task", "GH-1", "web", "--background",
-                           "--port", str(port))
+        with mock.patch.object(web, "PORT_SPAN", 1):
+            out = self.run_cli(env, "--task", "GH-1", "web", "--background",
+                               "--port", str(port))
         self.assertIn(f"Port {port} is in use", out)
         self.assertEqual(out.count("\n"), 1)
 

@@ -84,6 +84,8 @@ class Docs(unittest.TestCase):
         self.assertLess(step0.index("git worktree add"),
                         step0.index("web --background"))
         self.assertIn("never a blocker", flat)
+        self.assertIn("next free port", flat)
+        self.assertIn("printed URL", flat)
 
     def test_readmes_say_dashboard_starts_on_its_own(self):
         for path in (PLUGIN.parent / "README.md", PLUGIN / "agent-pipeline" / "README.md"):
@@ -92,6 +94,9 @@ class Docs(unittest.TestCase):
                 self.assertIn("starts on its own", flat)
                 self.assertIn("web --background", flat)
                 self.assertIn("?task=", flat)
+                self.assertIn("next free port", flat)
+                self.assertIn("printed URL", flat)
+                self.assertIn("/api/ping", flat)
 
 
 if __name__ == "__main__":

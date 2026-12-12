@@ -239,22 +239,38 @@ def _spawn(cfg, port, log):
                          stderr=fh, start_new_session=True)
 
 
-def ensure_background(cfg, port, task, spawn=None, wait=5.0):
+PORT_SPAN = 10    # ensure_background tries port .. port + PORT_SPAN - 1
+
+
+def ensure_background(cfg, port, task, spawn=None, wait=5.0, span=None):
     """Start the dashboard detached, or reuse this project's running one.
+
+    Each ticket runs in its own worktree (its own root), so the configured
+    port may already hold another worktree's dashboard. Scan upward from
+    `port` across `span` ports: reuse this root's dashboard, start on the
+    first free port, skip ports held by anything else.
 
     Returns (status, text); status is started|reused|taken|failed. The
     dashboard is never a blocker, so nothing here raises.
     """
-    port = port or cfg.port
-    url = _url(port, task)
+    first = port or cfg.port
+    span = span or PORT_SPAN
     hint = "Run `ouro web --port <n>` to start it by hand."
-    found = probe(port)
-    if found is not None:
+    who = None
+    for port in range(first, first + span):
+        found = probe(port)
+        if found is None:
+            break
         if found.get("root") == str(cfg.root):
-            return "reused", f"Dashboard already running: {url}"
-        who = found.get("root") or "another program"
-        return "taken", (f"Port {port} is in use by {who}; dashboard not "
-                         f"started. {hint}")
+            return "reused", f"Dashboard already running: {_url(port, task)}"
+        if who is None:
+            who = found.get("root") or "another program"
+    else:
+        last = first + span - 1
+        more = f" (and so are ports {first + 1}-{last})" if span > 1 else ""
+        return "taken", (f"Port {first} is in use by {who}{more}; dashboard "
+                         f"not started. {hint}")
+    url = _url(port, task)
     log = cfg.run_dir / "web.log"
     try:
         (spawn or _spawn)(cfg, port, log)

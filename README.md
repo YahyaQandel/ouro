@@ -182,8 +182,13 @@ or drive it step by step with `@product-owner`, `@developer`, etc.
 The live dashboard starts on its own when a ticket run starts: the
 orchestrator runs `ouro web --background` and prints a URL such as
 `http://127.0.0.1:7391/?task=GH-123`, which opens with that ticket selected.
-A dashboard already running for the project is reused; if the port is taken
-by something else, the run carries on without it. Run `ouro web` to start it
+A dashboard already running for the project is reused. Each ticket runs in
+its own worktree, so if the port is held by another ticket's dashboard or
+another program, it moves up to the next free port (up to 9 above the
+configured one): the printed URL is the one to open. If all ten are taken,
+the run carries on without it. After upgrading from a version before 0.6.0,
+stop any dashboard that is still running: it has no `/api/ping`, so it is
+never reused. Run `ouro web` to start it
 by hand (see `ouro/agent-pipeline/README.md` for the full toolkit CLI).
 
 ## Keeping runs cheap
