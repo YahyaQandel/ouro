@@ -167,6 +167,10 @@ def cmd_usage(cfg, args):
 
 
 def cmd_web(cfg, args):
+    if args.background:
+        # One line, exit 0 whatever happens: the dashboard never blocks a run.
+        print(web.ensure_background(cfg, args.port, args.task)[1])
+        return
     web.serve(cfg, task=args.task, session=args.session,
               port=args.port, open_browser=not args.no_open)
 
@@ -213,6 +217,9 @@ def main(argv=None):
     w = sub.add_parser("web", help="open the live dashboard")
     w.add_argument("--port", type=int, help="override configured port")
     w.add_argument("--no-open", action="store_true", help="don't open a browser")
+    w.add_argument("--background", action="store_true",
+                   help="start detached (or reuse this project's running "
+                        "dashboard), print its URL and return")
 
     args = p.parse_args(argv)
     for flag in ("task", "session"):

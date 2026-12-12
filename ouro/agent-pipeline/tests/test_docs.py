@@ -76,6 +76,28 @@ class Docs(unittest.TestCase):
         self.assertIn(gif, whats_inside)
         self.assertTrue((PLUGIN.parent / gif).is_file())
 
+    def test_orchestrator_step0_starts_dashboard_after_worktree(self):
+        orch = (PLUGIN / "agents" / "orchestrator.md").read_text()
+        step0 = orch[orch.index("### Step 0"):orch.index("### Step 1a")]
+        flat = " ".join(step0.split())
+        self.assertIn("web --background", flat)
+        self.assertLess(step0.index("git worktree add"),
+                        step0.index("web --background"))
+        self.assertIn("never a blocker", flat)
+        self.assertIn("next free port", flat)
+        self.assertIn("printed URL", flat)
+
+    def test_readmes_say_dashboard_starts_on_its_own(self):
+        for path in (PLUGIN.parent / "README.md", PLUGIN / "agent-pipeline" / "README.md"):
+            flat = " ".join(path.read_text().split())
+            with self.subTest(readme=str(path)):
+                self.assertIn("starts on its own", flat)
+                self.assertIn("web --background", flat)
+                self.assertIn("?task=", flat)
+                self.assertIn("next free port", flat)
+                self.assertIn("printed URL", flat)
+                self.assertIn("/api/ping", flat)
+
 
 if __name__ == "__main__":
     unittest.main()

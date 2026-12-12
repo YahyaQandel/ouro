@@ -12,7 +12,9 @@ const $ = (id) => document.getElementById(id);
 let selected = null;      // {kind:'agent'|'artifact', id|name}
 let lastState = null;
 let openTab = "dispatch";
-let currentTask = null;   // task key pinning every request; null = newest
+// task key pinning every request; null = newest. `?task=KEY` in the page URL
+// (the link `ouro web --background` prints) opens with that ticket selected.
+let currentTask = new URLSearchParams(location.search).get("task") || null;
 
 /* ── escaping ───────────────────────────────────────────── */
 
@@ -523,6 +525,7 @@ function reload() {
 
 $("task").onchange = (e) => {
   currentTask = e.target.value;
+  history.replaceState(null, "", "?task=" + encodeURIComponent(currentTask));
   selected = null;
   $("detail").hidden = true;
   $("detail-empty").hidden = false;
