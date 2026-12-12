@@ -53,7 +53,7 @@ ouro save-run [SLUG] # from a worktree: copy run notes to the main checkout
 ouro show <id|name>  # dispatch prompt + report for one agent
 ouro show dev -t     # ...plus its full tool timeline
 ouro follow          # stream the active agent's activity
-ouro web             # live dashboard in a browser
+ouro web             # live dashboard in a browser (--background: detached)
 ouro usage           # token usage per agent for the task (table)
 ouro usage --json    # same, machine-readable (--task KEY, --session ID)
 ouro config          # resolved config (what the shell scripts read)
@@ -144,6 +144,16 @@ In the dashboard, the **Resume brief** button renders the same thing.
 with live state, artifacts, and per-agent Dispatch / Activity / Report tabs.
 It updates over SSE — no reload. You keep driving the pipeline from Claude
 Code; this only watches.
+
+The dashboard starts on its own when a ticket run starts. At Step 0 the
+orchestrator runs `ouro --task <KEY> web --background`, which starts the
+server detached, or reuses this project's dashboard if one already answers on
+the port, and prints one line with a URL like
+`http://127.0.0.1:7391/?task=GH-123`; `?task=` opens it with that ticket
+selected. If the port is in use by another program or project, it prints a
+message and returns; the run carries on. It always exits 0. Server output goes
+to `<run_dir>/web.log`. To stop a detached dashboard, find it with
+`lsof -i :7391` and kill that PID.
 
 ## Layout
 

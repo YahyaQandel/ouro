@@ -179,8 +179,12 @@ a specific project's values.
 
 or drive it step by step with `@product-owner`, `@developer`, etc.
 
-`ouro web` starts the live dashboard (see `ouro/agent-pipeline/README.md`
-for the full toolkit CLI).
+The live dashboard starts on its own when a ticket run starts: the
+orchestrator runs `ouro web --background` and prints a URL such as
+`http://127.0.0.1:7391/?task=GH-123`, which opens with that ticket selected.
+A dashboard already running for the project is reused; if the port is taken
+by something else, the run carries on without it. Run `ouro web` to start it
+by hand (see `ouro/agent-pipeline/README.md` for the full toolkit CLI).
 
 ## Keeping runs cheap
 

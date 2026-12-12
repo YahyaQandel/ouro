@@ -221,15 +221,23 @@ Do not echo the token value.
    status taxonomy isn't documented in `pipeline.toml`, ask the user once
    which status means "work has started" and remember it for the rest of
    this task.
-3. Create a tracking file: `.scratch/<feature-slug>/pipeline-status.md`.
-4. Create the agent log directory: `.scratch/<feature-slug>/agent-logs/`.
+3. **Start the dashboard.** From the worktree, run
+   `<ouro path> --task <ISSUE-ID> web --background` and print the line it
+   returns to the user. It starts `ouro web` detached on the configured port
+   (bound to 127.0.0.1 only), or reuses this project's dashboard if one is
+   already running, and prints a URL such as
+   `http://127.0.0.1:7391/?task=<ISSUE-ID>` that opens with this ticket
+   selected. If the port is taken by something else it says so and returns.
+   The dashboard is never a blocker: whatever it prints, carry on.
+4. Create a tracking file: `.scratch/<feature-slug>/pipeline-status.md`.
+5. Create the agent log directory: `.scratch/<feature-slug>/agent-logs/`.
    Every step that dispatches an agent writes one file here as it finishes —
    see the **Agent log** instruction in each step below, and the format at
    [Agent Log Format](#agent-log-format). These are the record of what each
    agent was actually asked and what it actually did; the handoff artifacts
    (`spec.md`, `dev-report.md`, …) are its *output*, which is not the same
    thing when an agent goes wrong.
-5. **Retrieve memory**: if `memory/` does not exist or holds no episodes,
+6. **Retrieve memory**: if `memory/` does not exist or holds no episodes,
    lessons, observations or strategies, skip this and record
    `memory: none` in `pipeline-status.md`. Otherwise use the
    `memory-retrieval` skill, dispatched to a `haiku` subagent (Run Economy
@@ -238,7 +246,7 @@ Do not echo the token value.
    this ticket. Save the memory brief (under 40 lines) to
    `.scratch/<feature-slug>/memory-brief.md`. Pass it to the Product Owner
    and Developer as additional context.
-6. **Write the context digest.** The project's own rules reach every worker
+7. **Write the context digest.** The project's own rules reach every worker
    by two routes: its `CLAUDE.md`, which Claude Code already loads into each
    agent, and any documents that file tells builders to read before coding.
    The second route is where every worker repeats the same large read.
@@ -250,7 +258,7 @@ Do not echo the token value.
    to, or when the digest has no answer. The digest selects and points; it
    does not replace the documents, so never invent a rule that is not in one.
    Do not send it to `@uxdesigner` (Step 1b).
-7. **Choose the mode and ask about the DDD modeler. Ask on every ticket,
+8. **Choose the mode and ask about the DDD modeler. Ask on every ticket,
    never assume.** Recommend **Light** or **Full** (see
    [Light mode](#light-mode-small-tickets)), saying in one line why, and
    ask for the user's choice. When unsure, recommend Full. Light mode never

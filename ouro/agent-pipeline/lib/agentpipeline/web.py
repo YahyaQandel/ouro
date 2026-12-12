@@ -10,8 +10,12 @@ from __future__ import annotations
 import http.server
 import json
 import socketserver
+import subprocess
+import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 import webbrowser
 from pathlib import Path
 
@@ -99,6 +103,9 @@ def make_handler(cfg, task_key, session):
                     return self._static("index.html")
                 if path.startswith("/static/"):
                     return self._static(path[len("/static/"):])
+                if path == "/api/ping":
+                    return self._json({"app": "ouro", "root": str(cfg.root),
+                                       "name": cfg.name})
                 if path == "/api/state":
                     return self._json(build_state(cfg, self._selected(), session))
                 if path == "/api/tasks":
@@ -190,3 +197,73 @@ def serve(cfg, task=None, session=None, port=None, open_browser=True):
             httpd.serve_forever()
         except KeyboardInterrupt:
             print()
+
+
+# -- background start (`ouro web --background`) ----------------------------
+
+OURO_BIN = Path(__file__).resolve().parents[2] / "bin" / "ouro"
+
+
+def probe(port, timeout=0.5):
+    """What answers on 127.0.0.1:<port>. None: nothing listens.
+
+    {"app": "ouro", ...} for an ouro dashboard, {} for any other program.
+    Never raises.
+    """
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping",
+                                    timeout=timeout) as r:
+            body = json.loads(r.read())
+            return body if isinstance(body, dict) and body.get("app") == "ouro" else {}
+    except ConnectionRefusedError:
+        return None
+    except OSError as e:
+        if isinstance(getattr(e, "reason", None), ConnectionRefusedError):
+            return None
+        return {}
+    except Exception:                 # bad JSON, odd HTTP: someone else
+        return {}
+
+
+def _url(port, task):
+    url = f"http://127.0.0.1:{port}/"
+    return url + "?task=" + urllib.parse.quote(task, safe="") if task else url
+
+
+def _spawn(cfg, port, log):
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a") as fh:
+        subprocess.Popen([sys.executable, str(OURO_BIN), "web", "--no-open",
+                          "--port", str(port)],
+                         cwd=cfg.root, stdin=subprocess.DEVNULL, stdout=fh,
+                         stderr=fh, start_new_session=True)
+
+
+def ensure_background(cfg, port, task, spawn=None, wait=5.0):
+    """Start the dashboard detached, or reuse this project's running one.
+
+    Returns (status, text); status is started|reused|taken|failed. The
+    dashboard is never a blocker, so nothing here raises.
+    """
+    port = port or cfg.port
+    url = _url(port, task)
+    hint = "Run `ouro web --port <n>` to start it by hand."
+    found = probe(port)
+    if found is not None:
+        if found.get("root") == str(cfg.root):
+            return "reused", f"Dashboard already running: {url}"
+        who = found.get("root") or "another program"
+        return "taken", (f"Port {port} is in use by {who}; dashboard not "
+                         f"started. {hint}")
+    log = cfg.run_dir / "web.log"
+    try:
+        (spawn or _spawn)(cfg, port, log)
+    except Exception as e:
+        return "failed", f"Dashboard did not start ({e}). See {log}. {hint}"
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        found = probe(port, timeout=0.2)
+        if found and found.get("root") == str(cfg.root):
+            return "started", f"Dashboard started: {url}"
+        time.sleep(0.1)
+    return "failed", f"Dashboard did not start within {wait:g}s. See {log}. {hint}"
