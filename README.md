@@ -20,7 +20,7 @@
 
 <a href="docs/video/ouro-explained.mp4"><img src="docs/video/poster.jpg" alt="Ouro explained, 18-minute walkthrough video" width="640"></a>
 
-A narrated walkthrough from the big picture down to every step, agent and skill. Each slide names the files to open in this repo. [Watch the video](docs/video/ouro-explained.mp4) · [chapters, file map and full narration](docs/video/guide.md) · [subtitles (.srt)](docs/video/ouro-explained.srt)
+A narrated walkthrough from the big picture down to every step, agent and skill. Each slide names the files to open in this repo. [Watch the video](docs/video/ouro-explained.mp4) · [chapters, file map and full narration](docs/video/guide.md)
 
 ## How it works
 
