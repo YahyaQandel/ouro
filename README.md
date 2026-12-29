@@ -124,7 +124,7 @@ flowchart LR
 - **agents/**: the orchestrator dispatches every other agent; only the
   product owner dispatches the UX designer.
 - **skills/**: loaded by the agents shown. The automation tester reviews
-  its Gherkin suite against `automation-review` before it reports. `tdd`,
+  its E2E suite against `automation-review` before it reports. `tdd`,
   `diagnosing-bugs`, `to-spec` and `to-tickets` are standalone; invoke them
   yourself.
 - **agent-pipeline/**: Python stdlib CLI (`ouro`, `pipeline`) and the

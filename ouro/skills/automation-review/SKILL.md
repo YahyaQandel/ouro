@@ -95,7 +95,7 @@ Flag page objects that contain assertions, test data setup, API calls, depend on
 
 ## Gherkin / Cucumber
 
-Feature files describe **behavior**, not implementation. Declarative steps, consistent vocabulary, no UI selectors, no scenario bloat, one behavior per scenario.
+Apply this section only when the suite uses Gherkin. Plain `describe`/`it` suites are reviewed against the other sections, and a project's choice of style is not a finding. Feature files describe **behavior**, not implementation. Declarative steps, consistent vocabulary, no UI selectors, no scenario bloat, one behavior per scenario.
 
 With playwright-bdd, feature files live in `features/` and step definitions in `steps/`, created with `createBdd(test)` so they get Playwright fixtures. Step definitions are **thin adapters**. No business logic, no duplicated steps, no overly generic steps like `I click {string}`, proper parameter types, no global mutable state, isolated scenarios.
 
