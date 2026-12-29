@@ -75,6 +75,7 @@ class Docs(unittest.TestCase):
         whats_inside = whats_inside[:whats_inside.index("\n## ", 5)]
         self.assertIn(gif, whats_inside)
         self.assertTrue((PLUGIN.parent / gif).is_file())
+        self.assertNotIn("```mermaid", whats_inside)
 
     def test_automation_tester_uses_automation_review_skill(self):
         skill_dir = PLUGIN / "skills" / "automation-review"
