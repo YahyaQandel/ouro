@@ -88,16 +88,36 @@ class Docs(unittest.TestCase):
         self.assertIn("`automation-review` skill", agent)
         self.assertIn("skills/automation-review/SKILL.md", agent)
 
-    def test_automation_tester_writes_gherkin_with_playwright_bdd(self):
+    def test_automation_tester_follows_existing_e2e_style(self):
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
-        for text in ("playwright-bdd", ".feature", "steps/", "npx bddgen"):
+        detect = agent[agent.index("### 2. Detect the Existing Test Style"):]
+        detect = " ".join(detect[:detect.index("\n### ", 5)].split())
+        for text in (".feature", "@cucumber/cucumber", "playwright-bdd",
+                     "test.describe", "*.spec.ts", "more files",
+                     "no E2E suite"):
+            with self.subTest(text=text):
+                self.assertIn(text, detect)
+        for text in ("Gherkin style", "describe/it style", "npx bddgen",
+                     "**Test style**:"):
             with self.subTest(text=text):
                 self.assertIn(text, agent)
-        self.assertNotIn("happy-path.spec.ts", agent)
+        self.assertNotIn("Gherkin describes behavior.**", agent)
+
+    def test_orchestrator_runs_bddgen_only_for_playwright_bdd(self):
         orch = (PLUGIN / "agents" / "orchestrator.md").read_text()
         step6 = orch[orch.index("### Step 6"):]
-        step6 = step6[:step6.index("\n### ", 5)]
-        self.assertIn("npx bddgen && npx playwright test", step6)
+        step6 = " ".join(step6[:step6.index("\n### ", 5)].split())
+        self.assertIn("npx bddgen", step6)
+        self.assertIn("only when the project uses playwright-bdd", step6)
+        step5 = orch[orch.index("### Step 5"):]
+        step5 = step5[:step5.index("\n### ", 5)]
+        self.assertIn("in the project's existing test style", step5)
+
+    def test_review_skill_scopes_gherkin_checks(self):
+        skill = (PLUGIN / "skills" / "automation-review" / "SKILL.md").read_text()
+        section = skill[skill.index("## Gherkin"):]
+        section = " ".join(section[:section.index("\n## ", 5)].split())
+        self.assertIn("Apply this section only when the suite uses Gherkin", section)
 
     def test_selector_priority_matches_between_agent_and_skill(self):
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()

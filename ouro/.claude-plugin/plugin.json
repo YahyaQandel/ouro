@@ -1,5 +1,5 @@
 {
   "name": "ouro",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Multi-agent SDLC pipeline (ticket -> spec -> code -> review -> test -> PR) with a live dashboard, configured per project via pipeline.toml"
 }
