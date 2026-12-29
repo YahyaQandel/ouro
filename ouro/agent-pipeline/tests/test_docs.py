@@ -81,12 +81,14 @@ class Docs(unittest.TestCase):
         skill = (skill_dir / "SKILL.md").read_text()
         self.assertIn("name: automation-review", skill)
         self.assertNotIn("disable-model-invocation", skill)
-        self.assertTrue((skill_dir / "standards.md").is_file())
+        self.assertFalse((skill_dir / "standards.md").exists())
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
         tools = agent[agent.index("tools:"):].split("\n", 1)[0]
         self.assertIn("Skill", tools)
         self.assertIn("`automation-review` skill", agent)
         self.assertIn("skills/automation-review/SKILL.md", agent)
+        self.assertNotIn("standards.md", agent)
+        self.assertNotIn("Self-Check Before Finalizing", agent)
 
     def test_automation_tester_follows_existing_e2e_style(self):
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
@@ -113,11 +115,22 @@ class Docs(unittest.TestCase):
         step5 = step5[:step5.index("\n### ", 5)]
         self.assertIn("in the project's existing test style", step5)
 
-    def test_review_skill_scopes_gherkin_checks(self):
+    def test_review_skill_has_only_the_short_sections(self):
         skill = (PLUGIN / "skills" / "automation-review" / "SKILL.md").read_text()
-        section = skill[skill.index("## Gherkin"):]
-        section = " ".join(section[:section.index("\n## ", 5)].split())
-        self.assertIn("Apply this section only when the suite uses Gherkin", section)
+        headings = [l[3:] for l in skill.splitlines() if l.startswith("## ")]
+        self.assertEqual(headings, ["Core Principles", "Design Patterns",
+                                    "Selector Strategy", "Anti-Patterns",
+                                    "Integration with Other Agents"])
+        patterns = skill[skill.index("## Design Patterns"):skill.index("## Selector")]
+        for name in ("Page Object Model", "Encapsulation", "Inheritance",
+                     "Abstraction", "Factory", "Strategy", "Singleton",
+                     "Single responsibility", "Open/closed",
+                     "Interface segregation", "Dependency inversion"):
+            with self.subTest(pattern=name):
+                self.assertIn(name, patterns)
+        self.assertIn("without Liskov", patterns)
+        self.assertLess(len(skill.splitlines()), 100)
+        self.assertIn("Use this section only inside Ouro", skill)
 
     def test_selector_priority_matches_between_agent_and_skill(self):
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
