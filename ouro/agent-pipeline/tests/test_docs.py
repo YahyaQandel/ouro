@@ -76,6 +76,40 @@ class Docs(unittest.TestCase):
         self.assertIn(gif, whats_inside)
         self.assertTrue((PLUGIN.parent / gif).is_file())
 
+    def test_automation_tester_uses_automation_review_skill(self):
+        skill_dir = PLUGIN / "skills" / "automation-review"
+        skill = (skill_dir / "SKILL.md").read_text()
+        self.assertIn("name: automation-review", skill)
+        self.assertNotIn("disable-model-invocation", skill)
+        self.assertTrue((skill_dir / "standards.md").is_file())
+        agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
+        tools = agent[agent.index("tools:"):].split("\n", 1)[0]
+        self.assertIn("Skill", tools)
+        self.assertIn("`automation-review` skill", agent)
+        self.assertIn("skills/automation-review/SKILL.md", agent)
+
+    def test_automation_tester_writes_gherkin_with_playwright_bdd(self):
+        agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
+        for text in ("playwright-bdd", ".feature", "steps/", "npx bddgen"):
+            with self.subTest(text=text):
+                self.assertIn(text, agent)
+        self.assertNotIn("happy-path.spec.ts", agent)
+        orch = (PLUGIN / "agents" / "orchestrator.md").read_text()
+        step6 = orch[orch.index("### Step 6"):]
+        step6 = step6[:step6.index("\n### ", 5)]
+        self.assertIn("npx bddgen && npx playwright test", step6)
+
+    def test_selector_priority_matches_between_agent_and_skill(self):
+        agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
+        skill = (PLUGIN / "skills" / "automation-review" / "SKILL.md").read_text()
+        order = ["data-testid", "getByRole", "getByLabel"]
+        for name, text in (("agent", agent), ("skill", skill)):
+            section = text[text.index("## Selector"):]
+            section = section[:section.index("\n## ", 5)]
+            with self.subTest(doc=name):
+                pos = [section.index(s) for s in order]
+                self.assertEqual(pos, sorted(pos))
+
 
 if __name__ == "__main__":
     unittest.main()

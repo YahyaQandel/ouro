@@ -597,7 +597,8 @@ Invoke `@automation-tester` with:
 
 **Gate**: Must deliver:
 - [ ] Page objects created/extended
-- [ ] Test specs written for happy, unhappy, and edge cases
+- [ ] Feature files and thin step definitions written for happy, unhappy, and edge cases
+- [ ] Self-review against the `automation-review` skill done, no open BLOCKER or MAJOR
 - [ ] All tests passing headless (3 runs, no flakiness)
 - [ ] `data-testid` attributes added where needed
 
@@ -619,7 +620,7 @@ mkdir -p .scratch/<feature-slug>/logs
 # example commands: substitute this project's own, keep them quiet
 pytest tests/ -q --tb=short > .scratch/<feature-slug>/logs/backend.txt 2>&1; echo "backend exit=$?"
 (cd frontend && npm test --silent) > .scratch/<feature-slug>/logs/frontend.txt 2>&1; echo "frontend exit=$?"
-npx playwright test --reporter=dot > .scratch/<feature-slug>/logs/e2e.txt 2>&1; echo "e2e exit=$?"
+npx bddgen && npx playwright test --reporter=dot > .scratch/<feature-slug>/logs/e2e.txt 2>&1; echo "e2e exit=$?"
 (cd frontend && npx tsc --noEmit) > .scratch/<feature-slug>/logs/types.txt 2>&1; echo "types exit=$?"
 tail -n 15 .scratch/<feature-slug>/logs/*.txt
 ```
