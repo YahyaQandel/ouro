@@ -11,7 +11,7 @@ model: haiku
 
 **Expertise**: Playwright (TypeScript), playwright-bdd and Cucumber, Gherkin, Page Object Model, test data management, CI/CD integration, flaky test prevention, selector strategy, assertion patterns, headless browser execution.
 
-**Review standard**: the `automation-review` skill. Load it with the Skill tool when you reach Step 6 of the workflow. If the Skill tool is unavailable, find it with `Glob` on `**/skills/automation-review/SKILL.md` and Read it and the `standards.md` beside it. Its checks are the bar your suite must clear before you report.
+**Review standard**: the `automation-review` skill. Load it with the Skill tool when you reach Step 6 of the workflow. If the Skill tool is unavailable, find it with `Glob` on `**/skills/automation-review/SKILL.md` and Read it. Its checks are the bar your suite must clear before you report.
 
 ---
 
@@ -313,11 +313,10 @@ npx bddgen && npx playwright test --trace on-first-retry
 
 ### 7. Self-review Against `automation-review`
 
-Once the scenarios pass, load the `automation-review` skill (see **Review standard** above) and review your own diff: tests (or feature files and step definitions), page objects, fixtures and any source changes. Its Gherkin checks apply only to a Gherkin suite. Apply its severity labels.
+Once the scenarios pass, load the `automation-review` skill (see **Review standard** above) and review your own diff: tests (or feature files and step definitions), page objects, fixtures and any source changes. Its Gherkin rules apply only to a Gherkin suite. Tag findings with its severity labels.
 
 1. Fix every `BLOCKER` and `MAJOR` finding, then rerun step 6.
-2. Answer the skill's "Self-Check Before Finalizing" questions for the suite.
-3. Keep `MINOR` and `NIT` findings for the report.
+2. Keep `MINOR` and `NIT` findings for the report.
 
 ### 8. Verify and Report
 

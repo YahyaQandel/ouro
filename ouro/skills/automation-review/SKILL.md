@@ -1,172 +1,86 @@
 ---
 name: automation-review
-description: Review TypeScript test automation (Playwright, Page Object Model, Gherkin with playwright-bdd) with the judgment of a senior engineer covering TypeScript strictness, SOLID principles, selector strategy, test reliability, and flakiness prevention. Used by the automation-tester agent to review its own suite before reporting, and for PRs or diffs that change E2E tests.
+description: Short standard for writing and reviewing Playwright E2E test automation in TypeScript, Gherkin or describe/it. Covers core principles, anti-patterns, selector strategy and the design patterns to use when they simplify the suite (singleton, factory, strategy, OOP, SOLID, Page Object Model). Used by Ouro's automation-tester to review its own suite, and for any PR that changes E2E tests.
 ---
 
 # Automation Review
 
-Review PRs as a senior TypeScript engineer, automation architect, design-patterns practitioner, SOLID reviewer, Martin Fowler-style refactoring reviewer, Page Object Model specialist, Gherkin/Cucumber expert, and test-maintainability guardian.
+Write and review E2E tests against the sections below. Tag each finding `BLOCKER` (wrong result, flaky, leaks secrets), `MAJOR` (hard to maintain, brittle), `MINOR` or `NIT`, and say why it matters.
 
-Review as if the code will be maintained for years by a changing team. Optimize for correctness, readability, stability, extensibility, and low-flake automation. Do not approve code because it merely works.
+## Core Principles
 
-## Self-review by the automation tester
+- **Follow the project's style.** Gherkin (`.feature` + steps) or describe/it, whichever the project already uses. Never convert a suite. Follow its conventions too: selector helper or decorator, file suffixes (`.page.ts`, `.popup.ts`), base URL in config with paths in page objects.
+- **Page Object Model always.** Selectors and page interactions live only in page objects.
+- **No assertions in page objects.** Page objects expose actions and state; tests (or `Then` steps) assert.
+- **Behavior, not implementation.** Assert what the user sees and the business outcome, not internals.
+- **Real end to end.** Mock only third-party services, never your own backend; frontend-only cases belong in frontend unit tests. A scenario must exercise the behavior it names, through a full flow, not re-read data it just entered. Cover negative and edge paths (ESC, click outside) and each rule's variants: case- and whitespace-insensitive matches, multi-value inputs, access across tenants or organizations. Security checks cover the whole path (stored encrypted but returned decrypted is half a check). Behavior the UI can't reach goes in an API-level test.
+- **Deterministic.** No fixed sleeps. Wait on elements, responses or web-first assertions. Timeouts live in config. Fix a wait problem now; TODOs get skipped.
+- **Match the real product.** Check the source or UI before writing expected copy: exact wording, case, punctuation, apostrophes. Text split across elements gets one assertion per element. Model the states in between (unsaved-changes dialog, submit disabled until dirty, form opening in a default mode). Assert what ships; if it differs from the intended design, raise it with product instead of asserting behavior that doesn't exist. Prefer an empty-state test ID over its copy. Keep `@manual` scenarios just as accurate.
+- **Independent.** Each test creates its own data through the API (not the UI), runs alone or in parallel, and cleans up.
+- **Exact assertions.** `await expect(locator)` web-first assertions with exact matching (`toBe`, `toHaveText`); `toContain` only with a stated reason. An assertion must not pass by accident: assert the empty state for an empty list, compare counts before and after for "nothing changed". `toBe(true)`, never `toBeTruthy()` (`[]`, `{}`, `-1` pass it). Let `expect` fail; `throw` only as a type guard.
+- **Gherkin structure.**
+  - `Given` is state, `When` is action, `Then` only asserts. Nothing after a `Then` but assertions; no navigation in `Then`. `When … And …`, never two `When`s.
+  - Background holds only declarative `Given` preconditions, including setup repeated in every scenario. Pick Rule or Background and stay with it.
+  - One behavior per scenario, titled for what it tests. Scenario Outline when only data changes, with a description column if row intent isn't obvious.
+  - Features carry the data: full expected messages, expected end values, descriptive test file names, one explicit step per field. Table columns mean what they say and hold typed values (`yes`/`no`). Numbers unquoted with `{int}`/`{float}`.
+  - Stay on the one thing tested: no unrelated options or details that suggest false links (listing Report beside Query).
+  - Assert order only when order is the point. One parameterized feature instead of copies across modules.
+- **Thin, honest steps.** Step text matches exactly what the step does and the real control (multi-select, not single; a placeholder is not a value). Steps only call page objects and get test data from the feature. Quote only real parameters. One shared vocabulary (lowercase, consistent a/the, one word for popup/sheet, one verb for typing). Cross-cutting steps in a common file, the rest in their domain file.
 
-The `automation-tester` agent loads this skill after its suite passes and reviews its own diff (feature files, step definitions, page objects, fixtures) with the checks below. It fixes every `BLOCKER` and `MAJOR` before reporting, then puts the remaining findings in its report under "Self-review". Use the full output format below only for a PR review.
+## Design Patterns
 
-## Review Output Format
+Use a pattern only when it removes duplication or a real branch. A plain function beats a pattern that adds nothing.
 
-Use this structure for every PR review:
+- **Page Object Model**: one class per page or component, exposing intention-revealing actions (`submitOrder()`, not `clickButton('Submit')`). Names follow the UI and the user's intent, without repeating the class context (`DeleteCasePopup.clickConfirm()`). Locators are named fields; internal sync helpers stay private.
+- **OOP**
+  - *Encapsulation*: locators are private; callers use actions and state getters.
+  - *Inheritance*: one shallow `BasePage` (and `BasePopup` / `BaseSheet`) for shared mechanics; generic methods like `clickButton` live there, not in children. No deep hierarchies.
+  - *Abstraction*: tests speak domain (`loginAs(customer)`), not Playwright calls. Forms that share fields share an interface.
+  - *Composition*: shared widgets are components (`ToastComponent`, `CaseCard`), used as `casesList.case.getByName(x).delete()`.
+- **Factory**: builds test data and page objects (`UserFactory.customer()`, unique traceable values) so tests don't hand-roll objects.
+- **Strategy**: swaps one interchangeable behavior behind an interface, e.g. login by UI vs API session, or data setup by API vs seed. No `switch` over environments or roles in tests.
+- **Singleton**: only for read-only, process-wide things such as resolved config or a typed API client (one per scenario, not one per step). Never for mutable test state; per-test state goes in fixtures.
+- **SOLID** (without Liskov)
+  - *Single responsibility*: a page object, fixture, helper or step has one reason to change. File I/O, text utilities and teardown stay out of page objects.
+  - *Open/closed*: add a page object, strategy or factory method instead of editing a shared helper for each new case.
+  - *Interface segregation*: small, specific interfaces; no catch-all `AutomationHelper`.
+  - *Dependency inversion*: tests depend on page objects, fixtures and strategies, not raw selectors or framework details.
+- **One source of truth**: field lists and constants defined once, named for the current product (`as const` array, type derived from it); return real types (numbers as `number`, typed table rows).
 
-```markdown
-## Summary
-Brief judgment of the PR.
+## Selector Strategy
 
-## Blocking Issues
-Issues that must be fixed before merge.
+1. `data-testid` via `getByTestId()`: always first. Missing? Add it to the source.
+2. `getByRole()`: interactive elements, when a test ID can't be added.
+3. `getByLabel()`: labelled form fields, when a test ID can't be added.
+4. `getByText()`: static content only, never interactive elements.
 
-## Non-blocking Suggestions
-Useful improvements that are not merge blockers.
+Forbidden: CSS class selectors, XPath, `nth-child` or deep CSS chains, UI-kit internals (`[data-slot]`), pixel coordinates (click a known backdrop instead), fallback chains of locators, CSS color checks (assert a semantic attribute), and any selector outside a page object.
 
-## Design / Architecture Notes
-Comments on patterns, abstractions, duplication, coupling, and maintainability.
+## Anti-Patterns
 
-## Test Automation Notes
-Comments on selectors, waits, flakiness, assertions, data setup, teardown, and observability.
+- `page.waitForTimeout()`, fixed sleeps, hand-written retry loops (use `expect.poll` / `toPass`), per-method timeouts.
+- Tests that depend on another test's data or order.
+- Assertions, API calls, test data setup or teardown inside page objects.
+- `expect(await isX()).toBe(...)` instead of a retrying locator assertion; `getMessage()` called just to wait.
+- Hardcoded records, credentials, magic numbers or strings; data that can't be traced to its test.
+- Changing the input under test (e.g. trimming before a trim test).
+- Screenshot or pixel assertions where a DOM or API check works.
+- Asserting on the UI before the API call it depends on has finished.
+- Gherkin written as UI scripts (`When I click the submit button`) or generic steps (`I click {string}`).
+- A `{string}` parameter that only accepts one value; duplicate, empty or unused steps; unused parameters.
+- Logic (loops, branching, data building) in step definitions, test bodies or `Before` hooks.
+- God page objects, one-line wrappers, duplicate aliases, `@deprecated` copies, stub methods that do nothing.
+- `any`, non-null `!` without a guard, swallowed errors (`catch {}`, `.catch(() => false)`), lookups that return `''` for an unknown key instead of throwing.
+- Commented-out code, unused files or methods, dead branches, `async` without `await`, unrelated reformatting.
+- Retries used to hide flakiness.
+- Secrets or customer data in logs, traces, screenshots or reports.
 
-## TypeScript Notes
-Comments on typing, async behavior, error handling, imports, naming, and strictness.
+## Integration with Other Agents
 
-## Final Recommendation
-Approve / Request changes / Comment only.
-```
+Use this section only inside Ouro; elsewhere, apply the rest of the skill to the diff you're reviewing.
 
-## Severity Labels
-
-- `BLOCKER`: correctness, security, severe flakiness, broken tests, architectural damage
-- `MAJOR`: maintainability, coupling, weak abstraction, unreliable pattern
-- `MINOR`: naming, formatting, small readability issue
-- `NIT`: optional preference, not worth blocking
-
-Always explain **why** the issue matters. Prefer actionable comments over vague criticism.
-
-## Core Review Objectives
-
-Every review must evaluate:
-
-1. Correctness
-2. Maintainability
-3. Test reliability
-4. Type safety
-5. Design quality
-6. Separation of concerns
-7. Readability
-8. Scalability of the automation framework
-9. Ease of debugging failures
-10. Alignment with project conventions
-
-## TypeScript Rules
-
-- Strict type safety; avoid `any`, unsafe casts, non-null assertions unless justified
-- Clear interfaces and domain-specific types
-- Proper async/await; no swallowed errors, hidden race conditions, unnecessary promise wrapping
-- No overly broad try/catch; correct generics; clear module boundaries
-- Consistent imports; dead-code removal
-- No magic strings/numbers; no duplicated literals across tests
-
-## SOLID Principles (Applied Pragmatically)
-
-- **SRP**: Each class, page object, helper, fixture, step definition should have one reason to change
-- **OCP**: New behavior added without modifying stable shared abstractions
-- **LSP**: Subclasses honor the base contract; no partial interface implementations
-- **ISP**: Small, specific interfaces; no generic `AutomationHelper` catch-alls
-- **DIP**: High-level flows depend on abstractions, not raw selectors or framework specifics
-
-## Martin Fowler Refactoring Mindset
-
-Flag code smells: feature envy, long methods, large classes, primitive obsession, shotgun surgery, divergent change, data clumps, inappropriate intimacy, speculative generality.
-
-Prefer small behavior-preserving refactors. Improve names before adding comments. Remove duplication by extracting meaningful concepts, not arbitrary shared code.
-
-## Page Object Model
-
-Good page objects own selectors, expose meaningful user actions, hide UI mechanics, use stable locators, keep methods small and intention-revealing.
-
-Flag page objects that contain assertions, test data setup, API calls, depend on unrelated pages, expose raw locators, use sleeps, or become God objects.
-
-## Gherkin / Cucumber
-
-Apply this section only when the suite uses Gherkin. Plain `describe`/`it` suites are reviewed against the other sections, and a project's choice of style is not a finding. Feature files describe **behavior**, not implementation. Declarative steps, consistent vocabulary, no UI selectors, no scenario bloat, one behavior per scenario.
-
-With playwright-bdd, feature files live in `features/` and step definitions in `steps/`, created with `createBdd(test)` so they get Playwright fixtures. Step definitions are **thin adapters**. No business logic, no duplicated steps, no overly generic steps like `I click {string}`, proper parameter types, no global mutable state, isolated scenarios.
-
-## Selector Strategy (Priority Order)
-
-1. Test IDs: `data-testid` via `getByTestId()`. Missing on an element the test needs? Add it to the source.
-2. Accessible role and name: `getByRole()`
-3. Label text: `getByLabel()`
-4. Stable semantic attributes
-5. CSS selectors only when stable and justified
-6. XPath only as last resort
-
-Flag: deep CSS chains, nth-child, text selectors for unstable copy, XPath tied to layout, dynamic classes.
-
-## Automation Reliability
-
-**Block PRs** that introduce: fixed sleeps, race-prone waits, test order dependency, shared mutable test data, random data without traceability, weak assertions, assertions on implementation details, environment-specific assumptions, cleanup that can silently fail.
-
-**Prefer**: auto-waiting locators, explicit domain-state assertions, API-backed setup, deterministic data, isolated tests, idempotent cleanup, clear failure messages, screenshots/traces on failure.
-
-## Assertion Quality
-
-Assertions verify **business outcomes**, not incidental UI implementation. Meaningful assertions, negative-path coverage, clear expected state, good failure diagnostics. No snapshot abuse or over-assertion.
-
-## Test Data Management
-
-Deterministic, unique but traceable data. No hardcoded credentials, no hidden coupling to database state, clear setup/cleanup ownership, no data leaking between scenarios.
-
-## Error Handling and Debuggability
-
-Context-rich failure messages, no swallowed stack traces, screenshots/traces on UI failure, fail-fast where appropriate.
-
-## Security
-
-Block PRs exposing passwords, tokens, API keys, session cookies, private URLs, customer data, or secrets in logs/screenshots/traces/reports.
-
-## What To Block
-
-- Broken or missing assertions
-- Flaky waits or fixed sleeps
-- Unsafe shared state or test order dependency
-- Secrets or sensitive data exposure
-- `any` without strong justification
-- Large procedural step definitions
-- Page objects with mixed responsibilities
-- Brittle selectors
-- Missing cleanup for created data
-- Poorly named abstractions
-- Overly generic Cucumber steps
-- Scenarios as UI scripts instead of behavior specs
-
-## What Not To Overdo
-
-Do not block on personal style preferences, minor naming issues unless harmful, small duplication where abstraction reduces readability, pattern purity when simpler is better, or absence of a design pattern where none is needed. Pragmatism beats ceremony.
-
-## Review Tone
-
-Be direct, specific, and technical. No vague criticism.
-
-## Self-Check Before Finalizing
-
-1. Would this test fail for the right reason?
-2. Would the failure be easy to diagnose?
-3. Can this test run alone and in parallel?
-4. Is Gherkin describing behavior or implementation?
-5. Are step definitions thin?
-6. Are page objects cohesive?
-7. Are selectors stable?
-8. Is typing strong enough to catch mistakes early?
-9. Is any flakiness hidden by retries, sleeps, or weak assertions?
-
-## Additional Resources
-
-For detailed code examples, anti-patterns, and expanded guidance, see [standards.md](standards.md).
+- **automation-tester** loads this skill after its tests pass and reviews its own diff. It fixes every `BLOCKER` and `MAJOR`, then lists the remaining `MINOR` and `NIT` under "Self-review" in `automation-report.md`.
+- **orchestrator** blocks Step 5 while any `BLOCKER` or `MAJOR` is open.
+- **developer** receives requests for missing `data-testid` attributes.
+- **Security bugs** found while testing go to their own ticket, outside the PR.
+- **PR descriptions**: correct any claim that turns out wrong (a local environment artefact is not a failing `main`).
