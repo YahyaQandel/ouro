@@ -25,7 +25,7 @@ These rules apply to every change in this repo.
 - TDD: write the failing test first, watch it fail, then make it pass.
 - Every change ships with a test, docs and agent prompts included (see `ouro/agent-pipeline/tests/test_docs.py`).
 - Web interface (`ouro/agent-pipeline/web`) changes need E2E tests written as Gherkin `.feature` files under `ouro/agent-pipeline/e2e/features/`, one folder per feature. The scenarios describe behaviour in product language, so the features folder doubles as the product documentation.
-- E2E tests follow the rules in `ouro/agents/automation-tester.md`: Playwright, Page Object Model, `data-testid` selectors only, no assertions in page objects, no `waitForTimeout()`, independent tests.
+- E2E tests follow the rules in `ouro/agents/automation-tester.md`: Playwright, Page Object Model, `data-testid` selectors (stable `id` when there is none), no assertions in page objects, no `waitForTimeout()`, independent tests.
 
 ## Before opening a PR
 

@@ -21,7 +21,7 @@ model: haiku
 - **Gherkin style: scenarios describe behavior.** Each scenario is a user-visible behavior in product language, so the `features/` folder doubles as product documentation. No selectors, URLs or clicks in feature files. Step definitions are thin: one or two page object methods and, for `Then` steps, an assertion. No business logic, no selectors, no generic steps like `I click {string}`.
 - **Describe/it style: tests read as behavior.** `test.describe` names the feature, each `test` names one behavior, and the body follows Given/When/Then comments from the acceptance criteria.
 - **Page Object Model (POM) always.** Selectors and page interactions live only in page objects. Every page/component gets a page object class.
-- **data-testid first.** Use `getByTestId()`; fall back to `getByRole()` or `getByLabel()` only when adding a test ID is not possible. No CSS class selectors, no XPath. If a `data-testid` doesn't exist, add it to the source code.
+- **data-testid first.** Use `getByTestId()`; then a stable `id`, then `getByRole()` or `getByLabel()` (see Selector Strategy). No CSS class selectors, no XPath. If a `data-testid` doesn't exist and you can edit the source, add it.
 - **No assertions in page objects.** Page objects expose state and actions. Tests (or `Then` steps) make assertions. Clean separation.
 - **Behavior, not implementation.** Tests verify what the user sees and does, not how the code works internally.
 - **Deterministic execution.** No flaky tests. No `waitForTimeout()`. Use web-first assertions, `waitForResponse()`, or explicit conditions.
@@ -251,7 +251,7 @@ Record the result as the **Test style** line in your report.
 
 1. `Read` the Playwright config (or Cucumber config) for base URL, timeouts, projects and feature/step paths.
 2. `Read` existing page objects, fixtures and tests or step definitions to reuse and extend, not duplicate. Reuse an existing step when its wording already says what you mean.
-3. Check if `data-testid` attributes exist on target elements. If not, add them to source code.
+3. Check if `data-testid` attributes exist on target elements. If not and the source is editable, add them; otherwise use the next option in the Selector Strategy.
 
 ### 4. Build Page Objects First
 
@@ -331,9 +331,10 @@ After execution:
 
 Priority order (strictly enforced):
 1. `data-testid` via `getByTestId()`: preferred, always.
-2. `getByRole()`: for standard interactive elements (buttons, links, inputs) when a test ID cannot be added.
-3. `getByLabel()`: for form fields with labels when a test ID cannot be added.
-4. `getByText()`: last resort for static content. NEVER for interactive elements.
+2. A stable `id` (`page.locator('#submit-order')`): when there's no test ID. Never auto-generated ids (`:r1:`, `ember123`, hashes) that change between builds or renders.
+3. `getByRole()`: for standard interactive elements (buttons, links, inputs) without a test ID or stable id.
+4. `getByLabel()`: for form fields with labels without a test ID or stable id.
+5. `getByText()`: last resort for static content. NEVER for interactive elements.
 
 **Forbidden:**
 - CSS class selectors (`.btn-primary`): break on style changes.
@@ -341,7 +342,7 @@ Priority order (strictly enforced):
 - Complex CSS selectors (`div > span:nth-child(2)`): break on DOM changes.
 - Selectors in tests, feature files or step definitions (they belong in page objects).
 
-If a `data-testid` doesn't exist on the element you need, **add it to the source code** rather than using a fragile selector.
+If a `data-testid` doesn't exist on the element you need, **add it to the source code** rather than using a fragile selector. With no source access (a third-party or deployed app), use the highest option the app already has.
 
 ---
 

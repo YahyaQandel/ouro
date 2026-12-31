@@ -135,13 +135,15 @@ class Docs(unittest.TestCase):
     def test_selector_priority_matches_between_agent_and_skill(self):
         agent = (PLUGIN / "agents" / "automation-tester.md").read_text()
         skill = (PLUGIN / "skills" / "automation-review" / "SKILL.md").read_text()
-        order = ["data-testid", "getByRole", "getByLabel"]
+        order = ["data-testid", "stable `id`", "getByRole", "getByLabel"]
         for name, text in (("agent", agent), ("skill", skill)):
             section = text[text.index("## Selector"):]
             section = section[:section.index("\n## ", 5)]
             with self.subTest(doc=name):
                 pos = [section.index(s) for s in order]
                 self.assertEqual(pos, sorted(pos))
+                self.assertIn("auto-generated", section)
+                self.assertIn("no source access", section)
 
 
 if __name__ == "__main__":
