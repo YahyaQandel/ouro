@@ -50,9 +50,12 @@ Use a pattern only when it removes duplication or a real branch. A plain functio
 ## Selector Strategy
 
 1. `data-testid` via `getByTestId()`: always first. Missing? Add it to the source.
-2. `getByRole()`: interactive elements, when a test ID can't be added.
-3. `getByLabel()`: labelled form fields, when a test ID can't be added.
-4. `getByText()`: static content only, never interactive elements.
+2. A stable `id` (`#submit-order`): when there's no test ID. Never auto-generated ids (`:r1:`, `ember123`, hashes).
+3. `getByRole()`: interactive elements without a test ID or stable id.
+4. `getByLabel()`: labelled form fields without a test ID or stable id.
+5. `getByText()`: static content only, never interactive elements.
+
+With no source access, use the highest option the app already has instead of adding a test ID.
 
 Forbidden: CSS class selectors, XPath, `nth-child` or deep CSS chains, UI-kit internals (`[data-slot]`), pixel coordinates (click a known backdrop instead), fallback chains of locators, CSS color checks (assert a semantic attribute), and any selector outside a page object.
 
@@ -81,6 +84,6 @@ Use this section only inside Ouro; elsewhere, apply the rest of the skill to the
 
 - **automation-tester** loads this skill after its tests pass and reviews its own diff. It fixes every `BLOCKER` and `MAJOR`, then lists the remaining `MINOR` and `NIT` under "Self-review" in `automation-report.md`.
 - **orchestrator** blocks Step 5 while any `BLOCKER` or `MAJOR` is open.
-- **developer** receives requests for missing `data-testid` attributes.
+- **developer** receives requests for missing `data-testid` attributes, when the source is editable.
 - **Security bugs** found while testing go to their own ticket, outside the PR.
 - **PR descriptions**: correct any claim that turns out wrong (a local environment artefact is not a failing `main`).
